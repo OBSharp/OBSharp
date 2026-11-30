@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging;
 
 using OBSharp.Interop.OBS;
 
+using ObsLogLevel = OBSharp.Interop.OBS.Log;
+
 namespace OBSharp;
 
 /// <summary>
@@ -28,16 +30,16 @@ internal sealed class ObsLogger(string pluginId, string categoryName, IExternalS
     {
         var obsLogLevel = logLevel switch
         {
-            LogLevel.Trace => 500,
-            LogLevel.Debug => 400,
-            LogLevel.Information => 300,
-            LogLevel.Warning => 200,
-            LogLevel.Error => 100,
-            LogLevel.Critical => 50,
-            _ => -1,
+            LogLevel.Trace => (ObsLogLevel)500,
+            LogLevel.Debug =>  ObsLogLevel.Debug,
+            LogLevel.Information => ObsLogLevel.Info,
+            LogLevel.Warning => ObsLogLevel.Warning,
+            LogLevel.Error => ObsLogLevel.Error,
+            LogLevel.Critical => (ObsLogLevel)50,
+            _ => (ObsLogLevel)0,
         };
 
-        if (obsLogLevel is -1)
+        if (obsLogLevel is 0)
             return;
 
         string level = logLevel switch
@@ -57,7 +59,7 @@ internal sealed class ObsLogger(string pluginId, string categoryName, IExternalS
 
         string line = text.ToString();
         Debug.WriteLine(line);
-        NativeMethods.Blog(obsLogLevel, line);
+        Obs.Blog((int)obsLogLevel, line);
 
         // The exception itself was being dropped: formatter() renders the message only, so a
         // failed plugin load produced one line with no type, message or stack. That is exactly
@@ -65,7 +67,7 @@ internal sealed class ObsLogger(string pluginId, string categoryName, IExternalS
         if (exception is not null)
         {
             foreach (string detail in Describe(exception))
-                NativeMethods.Blog(obsLogLevel, $"[{pluginId}] {level,-5} {categoryName,-16}: {detail}");
+                Obs.Blog((int)obsLogLevel, $"[{pluginId}] {level,-5} {categoryName,-16}: {detail}");
         }
     }
 

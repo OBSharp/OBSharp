@@ -2,10 +2,11 @@
   <PropertyGroup>
     <!-- Enable central package management, https://learn.microsoft.com/en-us/nuget/consume-packages/Central-Package-Management -->
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
-    <PackageVersion Include="OBSharp.Interop.OBS" Version="0.0.1-alpha.1" />
+    <PackageVersion Include="OBSharp.Interop.OBS" Version="0.0.1-alpha.2" />
     <PackageVersion Include="OBSharp.Interop.Qt" Version="0.0.1-alpha.2" />
     <PackageVersion Include="Shimakaze.HostFxr" Version="0.0.10" />
     <PackageVersion Include="Shimakaze.NetHost" Version="0.0.10" />

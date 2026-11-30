@@ -1,7 +1,5 @@
 using System.Diagnostics;
-using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.Marshalling;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -21,14 +19,12 @@ public static partial class OBSModule
     [UnmanagedCallersOnly]
     public static void SetPointer(nint lpModule)
     {
-        SafeHandleMarshaller<ObsModule>.ManagedToUnmanagedOut marshaller = new();
-        marshaller.FromUnmanaged(lpModule);
-        var module = marshaller.ToManaged();
-        
-        var binaryPath = NativeMethods.ObsGetModuleBinaryPath(module);
+        Module module = new(lpModule, false);
+
+        var binaryPath = Obs.GetModuleBinaryPath(module);
         binaryPath = Path.GetDirectoryName(binaryPath);
         binaryPath = Path.GetDirectoryName(binaryPath);
-        var dataPath = NativeMethods.ObsGetModuleDataPath(module);
+        var dataPath = Obs.GetModuleDataPath(module);
         Debug.Assert(!string.IsNullOrEmpty(binaryPath));
         Debug.Assert(!string.IsNullOrEmpty(dataPath));
 

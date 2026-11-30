@@ -2,7 +2,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.Marshalling;
 
 using OBSharp.Interop.OBS;
 
@@ -21,7 +20,7 @@ public static unsafe class EntryPoints
     private const int LIBOBS_API_PATCH_VER = 0;
     private const int LIBOBS_API_VER = (LIBOBS_API_MAJOR_VER << 24) | (LIBOBS_API_MINOR_VER << 16) | LIBOBS_API_PATCH_VER;
 
-    private static ObsModule? s_obs_module;
+    private static Module? s_obs_module;
     private static HostFXR? s_hostFxr;
     private static HostFXRHandle? s_context;
 
@@ -68,12 +67,12 @@ public static unsafe class EntryPoints
 
             Logger.Info("Initializing CoreCLR ...");
 
-            if (NativeMethods.ObsGetModuleBinaryPath(s_obs_module) is not { Length: not 0 } unmanaged)
+            if (Obs.GetModuleBinaryPath(s_obs_module) is not { Length: not 0 } unmanaged)
                 throw new InvalidOperationException("Cannot get current plugin's binary path.");
             unmanaged = Path.GetFullPath(unmanaged);
             Logger.Debug($"OBSharp Unmanaged Path: {unmanaged}");
 
-            if (NativeMethods.ObsGetModuleDataPath(s_obs_module) is not { Length: not 0 } dataPath)
+            if (Obs.GetModuleDataPath(s_obs_module) is not { Length: not 0 } dataPath)
                 throw new InvalidOperationException("Cannot get current plugin's data path.");
             dataPath = Path.GetFullPath(dataPath);
             Logger.Debug($"OBSharp Data Path: {dataPath}");
@@ -132,9 +131,7 @@ public static unsafe class EntryPoints
     [UnmanagedCallersOnly(EntryPoint = "obs_module_set_pointer", CallConvs = new[] { typeof(CallConvCdecl) })]
     public static void SetPointer(nint module)
     {
-        SafeHandleMarshaller<ObsModule>.ManagedToUnmanagedOut marshaller = new();
-        marshaller.FromUnmanaged(module);
-        s_obs_module = marshaller.ToManaged();
+        s_obs_module = new(module, false);
 
         Logger.Debug("Invoke obs_module_set_pointer.");
         if (!InitializeCoreCLR())
