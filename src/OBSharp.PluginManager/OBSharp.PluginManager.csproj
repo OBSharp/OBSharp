@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <Import Project="..\OBSharp.Sdk\build\OBSharp.Sdk.targets" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\OBSharp.Runtime\OBSharp.Runtime.csproj" Private="false" />
+    <ProjectReference Include="..\OBSharp.Sdk\OBSharp.Sdk.csproj" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OBSharp.Interop.Qt.runtime.win-x64" Condition="'$(RuntimeIdentifier)' == 'win-x64'" />
+    <PackageReference Include="OBSharp.Interop.Qt.runtime.win-arm64" Condition="'$(RuntimeIdentifier)' == 'win-arm64'" />
+    <PackageReference Include="OBSharp.Interop.Qt.runtime.linux-x64" Condition="'$(RuntimeIdentifier)' == 'linux-x64'" />
+    <PackageReference Include="OBSharp.Interop.Qt.runtime.linux-arm64" Condition="'$(RuntimeIdentifier)' == 'linux-arm64'" />
+    <PackageReference Include="OBSharp.Interop.Qt.runtime.osx-x64" Condition="'$(RuntimeIdentifier)' == 'osx-x64'" />
+    <PackageReference Include="OBSharp.Interop.Qt.runtime.osx-arm64" Condition="'$(RuntimeIdentifier)' == 'osx-arm64'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Resources\Resource.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Resource.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\Resource.resx">
+      <Generator>PublicResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resource.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+  
+
+  <!-- 宿主的数据目录属于宿主，插件发布时不复制。 -->
+  <Target Name="OBSharpExcludeHostDataFromPublish" AfterTargets="ComputeResolvedFilesToPublishList" BeforeTargets="CopyFilesToPublishDirectory">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(RelativePath)').Replace('\', '/').StartsWith('data/'))" />
+    </ItemGroup>
+  </Target>
+</Project>

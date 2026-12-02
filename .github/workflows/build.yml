@@ -173,6 +173,21 @@ jobs:
           $destination = New-Item -ItemType Directory -Force -Path "out/${{ matrix.runtime }}"
           Copy-Item -Path $source -Destination $destination -Recurse -Force
 
+      - name: 还原 插件管理器
+        run: dotnet restore src/OBSharp.PluginManager --runtime ${{ matrix.rid }} --graph --artifacts-path artifacts
+
+      - name: 构建 插件管理器
+        run: dotnet build src/OBSharp.PluginManager --runtime ${{ matrix.rid }} --graph --artifacts-path artifacts --configuration Release --no-restore
+
+      - name: 发布 插件管理器
+        run: dotnet publish src/OBSharp.PluginManager --runtime ${{ matrix.rid }} --graph --artifacts-path artifacts --configuration Release --no-restore --no-build
+
+      - name: 复制 插件管理器
+        run: |-
+          $source = "artifacts/publish/OBSharp.PluginManager/release_${{ matrix.rid }}/*"
+          $destination = New-Item -ItemType Directory -Force -Path "out/${{ matrix.runtime }}OBSharp.PluginManager"
+          Copy-Item -Path $source -Destination $destination -Recurse -Force
+
       - name: 还原 Loader
         run: dotnet restore src/OBSharp.Loader --runtime ${{ matrix.rid }} --graph --artifacts-path artifacts
 

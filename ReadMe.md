@@ -7,6 +7,7 @@ OBSharp 是面向 OBS Studio 的 .NET 插件宿主，包含插件加载器、插
 - `src/OBSharp.Loader`：OBS 模块加载器。
 - `src/OBSharp.Runtime`：插件运行时。
 - `src/OBSharp.Sdk`：插件开发 SDK。
+- `src/OBSharp.PluginManager`：插件管理器。
 
 ## 插件开发
 
@@ -56,10 +57,27 @@ plugins/OBSharp/                  # Windows: %ProgramData%\obs-studio\plugins\OB
   ...                             # 运行时依赖
   data/                           # 模块数据目录
     plugins.ini
-
+  OBSharp.PluginManager/
+    OBSharp.PluginManager.cil     # 托管插件程序集
 ```
 
 macOS 的插件包为 `OBSharp.plugin`：模块 `OBSharp.dylib` 与运行时位于 `Contents/MacOS/`，数据位于 `Contents/Resources/`。
+
+## 插件管理器
+
+`OBSharp.PluginManager` 在 OBS 的工具菜单中提供「OB# 插件管理器」菜单项，点击后打开独立窗口，列出宿主找到的插件，支持：
+
+- 启用 / 禁用：立即加载或卸载，启用状态写回 `plugins.ini`；
+- 重新加载：卸载后重新加载，加载失败的插件可用其重试；
+- 刷新：重新扫描插件目录。
+
+插件管理器自身默认禁用，首次使用前在 `plugins.ini` 中启用：
+
+```ini
+OBSharp.PluginManager = true
+```
+
+启用后，从 OBS 的「工具」菜单打开「OB# 插件管理器」窗口。
 
 ## 构建
 
