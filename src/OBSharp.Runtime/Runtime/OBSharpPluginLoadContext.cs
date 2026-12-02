@@ -56,7 +56,9 @@ internal sealed partial class OBSharpPluginLoadContext(string path, ILogger logg
         return base.Load(assemblyName);
     }
 
-    /// <summary>是否是共享框架里的程序集。</summary>
+    /// <summary>
+    /// 是否是共享框架里的程序集。
+    /// </summary>
     private static bool IsSharedFrameworkAssembly(string name)
         => name.StartsWith("Microsoft.AspNetCore", StringComparison.OrdinalIgnoreCase)
         || name.StartsWith("Microsoft.Extensions", StringComparison.OrdinalIgnoreCase)
@@ -93,7 +95,9 @@ internal sealed partial class OBSharpPluginLoadContext(string path, ILogger logg
         return base.LoadUnmanagedDll(unmanagedDllName);
     }
 
-    /// <summary>库名在各平台上可能部署的文件名。</summary>
+    /// <summary>
+    /// 库名在各平台上可能部署的文件名。
+    /// </summary>
     private static IEnumerable<string> CandidateFileNames(string name)
     {
         yield return name;

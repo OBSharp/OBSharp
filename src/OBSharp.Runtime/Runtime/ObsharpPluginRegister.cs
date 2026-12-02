@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 namespace OBSharp.Runtime;
 
 /// <summary>
-/// 托管插件列表（<c>plugins.ini</c>）：<c>插件名 = true|false</c>。
+/// 托管插件列表（ <c>plugins.ini</c>）： <c>插件名 = true|false</c>。
 /// </summary>
 internal sealed partial class OBSharpPluginRegister(
     IOptions<OBSharpHostOptions> options,
@@ -14,11 +14,13 @@ internal sealed partial class OBSharpPluginRegister(
     private const string ListHeader = "; OB# 插件列表：<插件名> = <true|false>，由 OB# 维护，写回时手写的注释会被覆盖。";
 
     private readonly string _listPath = Path.Combine(options.Value.DataPath, ListFileName);
-    private readonly Dictionary<string, bool> _plugins = new(NameComparison);
+    private readonly Dictionary<string, bool> _plugins = [with(NameComparison)];
 
     public IReadOnlyDictionary<string, bool> Plugins => _plugins;
 
-    /// <summary>去掉插件名两端的空白与 <c>.cil</c> 扩展名。</summary>
+    /// <summary>
+    /// 去掉插件名两端的空白与 <c>.cil</c> 扩展名。
+    /// </summary>
     public static string NormalizeName(string name)
     {
         var trimmed = name.Trim();
@@ -27,7 +29,9 @@ internal sealed partial class OBSharpPluginRegister(
             : trimmed;
     }
 
-    /// <summary>登记一个插件的启用状态；值没变时不写文件。</summary>
+    /// <summary>
+    /// 登记一个插件的启用状态；值没变时不写文件。
+    /// </summary>
     public void Set(string name, bool enabled)
     {
         var normalized = NormalizeName(name);
@@ -40,10 +44,14 @@ internal sealed partial class OBSharpPluginRegister(
         Save();
     }
 
-    /// <summary>查询列表中的条目是否启用。</summary>
+    /// <summary>
+    /// 查询列表中的条目是否启用。
+    /// </summary>
     public bool TryGetValue(string name, out bool enabled) => _plugins.TryGetValue(NormalizeName(name), out enabled);
 
-    /// <summary>从文件读取插件列表。</summary>
+    /// <summary>
+    /// 从文件读取插件列表。
+    /// </summary>
     public void Load()
     {
         LogRegisterPath(_listPath);
@@ -97,7 +105,9 @@ internal sealed partial class OBSharpPluginRegister(
         LogRegisterLoaded(_listPath, parsed, skipped);
     }
 
-    /// <summary>插件列表保存到文件。</summary>
+    /// <summary>
+    /// 插件列表保存到文件。
+    /// </summary>
     public void Save()
     {
         LogRegisterSaving(_listPath, _plugins.Count);

@@ -65,7 +65,9 @@ internal sealed class ObsLogger(string pluginId, string categoryName, IExternalS
         }
     }
 
-    /// <summary>异常及其内部异常按缩进展开为多行文本。</summary>
+    /// <summary>
+    /// 异常及其内部异常按缩进展开为多行文本。
+    /// </summary>
     private static IEnumerable<string> Describe(Exception exception)
     {
         var depth = 0;

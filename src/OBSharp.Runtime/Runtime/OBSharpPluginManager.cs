@@ -31,13 +31,19 @@ public sealed partial class OBSharpPluginManager
         _serviceProvider = serviceProvider;
     }
 
-    /// <summary>初始加载是否已经完成；完成后新加载的插件会立即收到 <c>PostLoad()</c>。</summary>
+    /// <summary>
+    /// 初始加载是否已经完成；完成后新加载的插件会立即收到 <c>PostLoad()</c>。
+    /// </summary>
     internal bool CanLoadedAll { get; set; }
 
-    /// <summary>当前正在跟踪的插件（已启用的）。</summary>
+    /// <summary>
+    /// 当前正在跟踪的插件（已启用的）。
+    /// </summary>
     internal List<OBSharpPluginInfo> Plugins { get; } = [];
 
-    /// <summary>返回插件列表及其启用状态与运行时状态。</summary>
+    /// <summary>
+    /// 返回插件列表及其启用状态与运行时状态。
+    /// </summary>
     public IReadOnlyList<OBSharpPluginEntry> GetPlugins()
     {
         var tracked = new Dictionary<string, OBSharpPluginInfo>(NameComparison);
@@ -70,7 +76,9 @@ public sealed partial class OBSharpPluginManager
         return entries;
     }
 
-    /// <summary>启用或禁用一个插件，状态写回插件列表。</summary>
+    /// <summary>
+    /// 启用或禁用一个插件，状态写回插件列表。
+    /// </summary>
     /// <returns>操作完成后插件处于期望的状态时返回 <see langword="true"/>。</returns>
     public bool SetEnabled(string name, bool enabled)
     {
@@ -126,7 +134,9 @@ public sealed partial class OBSharpPluginManager
         }
     }
 
-    /// <summary>重新加载一个已启用的插件。</summary>
+    /// <summary>
+    /// 重新加载一个已启用的插件。
+    /// </summary>
     /// <returns>加载成功时返回 <see langword="true"/>；未启用或找不到程序集时返回 <see langword="false"/>。</returns>
     public bool Reload(string name)
     {
@@ -164,7 +174,9 @@ public sealed partial class OBSharpPluginManager
         }
     }
 
-    /// <summary>按插件列表中已启用的条目加载所有插件。</summary>
+    /// <summary>
+    /// 按插件列表中已启用的条目加载所有插件。
+    /// </summary>
     internal void LoadAll()
     {
         var pending = new List<OBSharpPluginInfo>();
@@ -206,7 +218,9 @@ public sealed partial class OBSharpPluginManager
         LogLoadAllFinished(loaded, failed, pending.Count + missing.Count);
     }
 
-    /// <summary>卸载所有已加载的插件。</summary>
+    /// <summary>
+    /// 卸载所有已加载的插件。
+    /// </summary>
     internal void UnloadAll()
     {
         var snapshot = Snapshot();
@@ -219,7 +233,9 @@ public sealed partial class OBSharpPluginManager
         LogUnloadAllFinished(snapshot.Count);
     }
 
-    /// <summary>对所有已加载的插件执行一次回调。</summary>
+    /// <summary>
+    /// 对所有已加载的插件执行一次回调。
+    /// </summary>
     internal void InvokeAll(Action<ObsPlugin> action)
     {
         var snapshot = Snapshot();
@@ -257,14 +273,18 @@ public sealed partial class OBSharpPluginManager
         LogInvokeAllFinished(invoked, skipped, failed);
     }
 
-    /// <summary>按插件名查找已跟踪的插件。</summary>
+    /// <summary>
+    /// 按插件名查找已跟踪的插件。
+    /// </summary>
     internal OBSharpPluginInfo? Find(string name)
     {
         lock (_lock)
             return Plugins.FirstOrDefault(i => NameComparison.Equals(i.Name, name));
     }
 
-    /// <summary>返回当前插件列表的副本。</summary>
+    /// <summary>
+    /// 返回当前插件列表的副本。
+    /// </summary>
     internal IReadOnlyList<OBSharpPluginInfo> Snapshot()
     {
         lock (_lock)
@@ -292,7 +312,9 @@ public sealed partial class OBSharpPluginManager
         return Load(pluginInfo);
     }
 
-    /// <summary>加载一个插件。</summary>
+    /// <summary>
+    /// 加载一个插件。
+    /// </summary>
     /// <returns>加载成功时返回 <see langword="true"/>。</returns>
     internal bool Load(OBSharpPluginInfo pluginInfo)
     {
@@ -389,7 +411,9 @@ public sealed partial class OBSharpPluginManager
         }
     }
 
-    /// <summary>卸载一个插件。</summary>
+    /// <summary>
+    /// 卸载一个插件。
+    /// </summary>
     internal void Unload(OBSharpPluginInfo pluginInfo)
     {
         if (pluginInfo.Status is OBSharpPluginStatus.NotLoaded or OBSharpPluginStatus.Unloading)

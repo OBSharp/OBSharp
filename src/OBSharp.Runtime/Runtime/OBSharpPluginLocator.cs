@@ -14,16 +14,22 @@ internal sealed record OBSharpPluginLocation(string Name, string Path);
 /// </summary>
 internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
 {
-    /// <summary>托管插件程序集的扩展名。</summary>
+    /// <summary>
+    /// 托管插件程序集的扩展名。
+    /// </summary>
     public const string Extension = ".cil";
 
     private const string PluginBundleExtension = ".plugin";
     private const string EnvironmentVariable = "OBS_PLUGINS_PATH";
 
-    /// <summary>Runtime 程序集所在的目录。</summary>
+    /// <summary>
+    /// Runtime 程序集所在的目录。
+    /// </summary>
     public string RuntimeDirectory => options.Value.BinaryPath;
 
-    /// <summary>按搜索顺序解析插件名对应的程序集；找不到时返回 <see langword="null"/>。</summary>
+    /// <summary>
+    /// 按搜索顺序解析插件名对应的程序集；找不到时返回 <see langword="null"/>。
+    /// </summary>
     public OBSharpPluginLocation? Resolve(string name)
     {
         foreach (var path in Candidates(name))
@@ -35,7 +41,9 @@ internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
         return null;
     }
 
-    /// <summary>扫描全部搜索位置，列出找到的托管插件。</summary>
+    /// <summary>
+    /// 扫描全部搜索位置，列出找到的托管插件。
+    /// </summary>
     public IReadOnlyList<OBSharpPluginLocation> Discover()
     {
         var locations = new List<OBSharpPluginLocation>();
@@ -52,9 +60,11 @@ internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
                 case SearchKind.Folder:
                     ScanFolders(root.Path);
                     break;
+
                 case SearchKind.Flat:
                     ScanFiles(root.Path);
                     break;
+
                 default:
                     ScanBundles(root.Path);
                     break;
@@ -259,13 +269,19 @@ internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
 
     private enum SearchKind
     {
-        /// <summary><c>&lt;目录&gt;/&lt;插件&gt;/&lt;插件&gt;.cil</c>。</summary>
+        /// <summary>
+        /// <c>&lt;目录&gt;/&lt;插件&gt;/&lt;插件&gt;.cil</c>。
+        /// </summary>
         Folder,
 
-        /// <summary><c>&lt;目录&gt;/&lt;插件&gt;.cil</c>。</summary>
+        /// <summary>
+        /// <c>&lt;目录&gt;/&lt;插件&gt;.cil</c>。
+        /// </summary>
         Flat,
 
-        /// <summary><c>&lt;目录&gt;/&lt;插件&gt;.plugin/Contents/MacOS/&lt;插件&gt;.cil</c>。</summary>
+        /// <summary>
+        /// <c>&lt;目录&gt;/&lt;插件&gt;.plugin/Contents/MacOS/&lt;插件&gt;.cil</c>。
+        /// </summary>
         Bundle,
     }
 }

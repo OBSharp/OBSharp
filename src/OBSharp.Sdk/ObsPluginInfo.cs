@@ -5,7 +5,9 @@ namespace OBSharp;
 /// </summary>
 public sealed class ObsPluginInfo
 {
-    /// <summary>插件程序集所在的目录。</summary>
+    /// <summary>
+    /// 插件程序集所在的目录。
+    /// </summary>
     public string PluginFolder { get; }
 
     internal ObsPluginInfo(string pluginFolder)
