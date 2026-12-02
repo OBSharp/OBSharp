@@ -15,84 +15,88 @@ internal sealed partial class OBSharpPluginLoadContext(string path, ILogger logg
     private static readonly AssemblyDependencyResolver HostResolver = new(typeof(OBSharpPluginLoadContext).Assembly.Location);
     private readonly AssemblyDependencyResolver _pluginResolver = new(path);
 
-    private readonly ILogger _logger = logger;
-
     protected override Assembly? Load(AssemblyName assemblyName)
     {
         var name = assemblyName.Name ?? string.Empty;
 
-        if (HostResolver.ResolveAssemblyToPath(assemblyName) is not null)
+        // 1. 插件依赖：优先尊重插件自己的 deps.json
+        if (_pluginResolver.ResolveAssemblyToPath(assemblyName) is { } pluginPath)
         {
-            LogAssemblyFromHost(name);
-            return base.Load(assemblyName);
+            LogAssemblyFromPlugin(name, pluginPath);
+            return LoadFromAssemblyPath(pluginPath);
         }
 
-        if (Default.Assemblies.Any(i => i.GetName().Name == assemblyName.Name))
+        // 2. 默认上下文：复用已经加载的程序集
+        if (Default.Assemblies.FirstOrDefault(i =>
+            AssemblyName.ReferenceMatchesDefinition(i.GetName(), assemblyName)) is { } loaded)
         {
             LogAssemblyAlreadyLoaded(name);
-            return base.Load(assemblyName);
-        }
-
-        if (_pluginResolver.ResolveAssemblyToPath(assemblyName) is { Length: not 0 } path)
-        {
-            LogAssemblyFromPlugin(name, path);
-            return LoadFromAssemblyPath(path);
-        }
-
-        if (IsSharedFrameworkAssembly(name))
-        {
-            try
-            {
-                Assembly fromDefault = Default.LoadFromAssemblyName(assemblyName);
-                LogAssemblyFromSharedFramework(name);
-                return fromDefault;
-            }
-            catch (FileNotFoundException)
-            {
-            }
+            return loaded;
         }
 
         LogAssemblyUnresolved(name);
         return base.Load(assemblyName);
     }
 
-    /// <summary>
-    /// 是否是共享框架里的程序集。
-    /// </summary>
-    private static bool IsSharedFrameworkAssembly(string name)
-        => name.StartsWith("Microsoft.AspNetCore", StringComparison.OrdinalIgnoreCase)
-        || name.StartsWith("Microsoft.Extensions", StringComparison.OrdinalIgnoreCase)
-        || name.StartsWith("Microsoft.Net.Http", StringComparison.OrdinalIgnoreCase)
-        || name.StartsWith("Microsoft.Win32.", StringComparison.OrdinalIgnoreCase)
-        || name.StartsWith("System.", StringComparison.OrdinalIgnoreCase)
-        || name.StartsWith("WindowsBase", StringComparison.OrdinalIgnoreCase);
-
     protected override nint LoadUnmanagedDll(string unmanagedDllName)
     {
         var pluginDirectory = Path.GetDirectoryName(path)!;
         var runtimeNative = Path.Combine("runtimes", RuntimeInformation.RuntimeIdentifier, "native");
+        var hostDirectory = AppContext.BaseDirectory;
 
-        foreach (var directory in new[]
-                 {
-                     Path.Combine(AppContext.BaseDirectory, runtimeNative),
-                     AppContext.BaseDirectory,
-                     Path.Combine(pluginDirectory, runtimeNative),
-                     pluginDirectory,
-                 })
+        // 1. 插件 deps.json
+        if (_pluginResolver.ResolveUnmanagedDllToPath(unmanagedDllName) is { } pluginPath)
         {
-            foreach (var fileName in CandidateFileNames(unmanagedDllName))
-            {
-                var libpath = Path.Combine(directory, fileName);
-                if (!File.Exists(libpath))
-                    continue;
+            LogUnmanagedDllResolved(unmanagedDllName, pluginPath);
+            return LoadUnmanagedDllFromPath(pluginPath);
+        }
 
-                LogUnmanagedDllResolved(unmanagedDllName, libpath);
-                return LoadUnmanagedDllFromPath(libpath);
-            }
+        // 2. 插件目录
+        if (ResolveNativeLibrary(pluginDirectory, runtimeNative, unmanagedDllName) is { } resolved)
+        {
+            LogUnmanagedDllResolved(unmanagedDllName, resolved);
+            return LoadUnmanagedDllFromPath(resolved);
+        }
+
+        // 3. 宿主 deps.json
+        if (HostResolver.ResolveUnmanagedDllToPath(unmanagedDllName) is { } hostPath)
+        {
+            LogUnmanagedDllResolved(unmanagedDllName, hostPath);
+            return LoadUnmanagedDllFromPath(hostPath);
+        }
+
+        // 4. 宿主目录
+        if (ResolveNativeLibrary(hostDirectory, runtimeNative, unmanagedDllName) is { } resolvedHost)
+        {
+            LogUnmanagedDllResolved(unmanagedDllName, resolvedHost);
+            return LoadUnmanagedDllFromPath(resolvedHost);
         }
 
         LogUnmanagedDllUnresolved(unmanagedDllName);
         return base.LoadUnmanagedDll(unmanagedDllName);
+    }
+
+    private static string? ResolveNativeLibrary(
+        string directory,
+        string runtimeNative,
+        string name)
+    {
+        foreach (var searchDirectory in new[]
+                 {
+                 Path.Combine(directory, runtimeNative),
+                 directory,
+             })
+        {
+            foreach (var fileName in CandidateFileNames(name))
+            {
+                var candidate = Path.Combine(searchDirectory, fileName);
+
+                if (File.Exists(candidate))
+                    return candidate;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -101,6 +105,9 @@ internal sealed partial class OBSharpPluginLoadContext(string path, ILogger logg
     private static IEnumerable<string> CandidateFileNames(string name)
     {
         yield return name;
+
+        if (Path.HasExtension(name))
+            yield break;
 
         if (OperatingSystem.IsWindows())
         {
@@ -111,6 +118,7 @@ internal sealed partial class OBSharpPluginLoadContext(string path, ILogger logg
         if (OperatingSystem.IsMacOS())
         {
             yield return name + ".dylib";
+
             if (!name.StartsWith("lib", StringComparison.Ordinal))
                 yield return "lib" + name + ".dylib";
 
@@ -118,15 +126,10 @@ internal sealed partial class OBSharpPluginLoadContext(string path, ILogger logg
         }
 
         yield return name + ".so";
+
         if (!name.StartsWith("lib", StringComparison.Ordinal))
             yield return "lib" + name + ".so";
     }
-
-    [LoggerMessage(LogLevel.Debug, "LoadContext: assembly {AssemblyName} comes from the shared framework")]
-    private partial void LogAssemblyFromSharedFramework(string assemblyName);
-
-    [LoggerMessage(LogLevel.Debug, "LoadContext: assembly {AssemblyName} comes from the host")]
-    private partial void LogAssemblyFromHost(string assemblyName);
 
     [LoggerMessage(LogLevel.Debug, "LoadContext: assembly {AssemblyName} is already loaded in the default context")]
     private partial void LogAssemblyAlreadyLoaded(string assemblyName);
