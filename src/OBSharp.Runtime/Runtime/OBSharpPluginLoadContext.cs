@@ -9,7 +9,7 @@ namespace OBSharp.Runtime;
 /// <summary>
 /// 插件程序集的加载上下文。
 /// </summary>
-internal sealed partial class OBSharpPluginLoadContext(string path, ILogger logger)
+internal sealed partial class OBSharpPluginLoadContext(string path, ILogger<OBSharpPluginLoadContext> logger)
     : AssemblyLoadContext(Path.GetFileNameWithoutExtension(path), true)
 {
     private static readonly AssemblyDependencyResolver HostResolver = new(typeof(OBSharpPluginLoadContext).Assembly.Location);

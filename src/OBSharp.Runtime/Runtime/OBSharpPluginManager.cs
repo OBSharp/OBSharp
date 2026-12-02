@@ -12,7 +12,8 @@ public sealed partial class OBSharpPluginManager
     private readonly OBSharpPluginRegister _register;
     private readonly OBSharpPluginLocator _locator;
     private readonly IOptions<OBSharpHostOptions> _options;
-    private readonly ILogger _logger;
+    private readonly ILogger<OBSharpPluginManager> _logger;
+    private readonly ILoggerFactory _loggerFactory;
     private readonly IServiceProvider _serviceProvider;
 
     private readonly Lock _lock = new();
@@ -22,12 +23,14 @@ public sealed partial class OBSharpPluginManager
         OBSharpPluginLocator locator,
         IOptions<OBSharpHostOptions> options,
         ILogger<OBSharpPluginManager> logger,
+        ILoggerFactory loggerFactory,
         IServiceProvider serviceProvider)
     {
         _register = register;
         _locator = locator;
         _options = options;
         _logger = logger;
+        _loggerFactory = loggerFactory;
         _serviceProvider = serviceProvider;
     }
 
@@ -346,7 +349,7 @@ public sealed partial class OBSharpPluginManager
 
             pluginInfo.Status = OBSharpPluginStatus.Loading;
             LogLoadCreatingContext(pluginInfo.Path);
-            pluginInfo.LoadContext = new(pluginInfo.Path, _logger);
+            pluginInfo.LoadContext = new(pluginInfo.Path, _loggerFactory.CreateLogger<OBSharpPluginLoadContext>());
 
             LogLoadLoadingAssembly(pluginInfo.Path);
             var asm = pluginInfo.LoadContext.LoadFromAssemblyPath(pluginInfo.Path);

@@ -46,12 +46,7 @@ public static partial class OBSModule
 
         builder.Services.AddSingleton<OBSharpPluginRegister>();
         builder.Services.AddSingleton<OBSharpPluginLocator>();
-        builder.Services.AddSingleton(sp => new OBSharpPluginManager(
-            sp.GetRequiredService<OBSharpPluginRegister>(),
-            sp.GetRequiredService<OBSharpPluginLocator>(),
-            sp.GetRequiredService<IOptions<OBSharpHostOptions>>(),
-            sp.GetRequiredService<ILogger<OBSharpPluginManager>>(),
-            sp));
+        builder.Services.AddSingleton<OBSharpPluginManager>();
         builder.Services.AddSingleton<OBSharpHost>();
 
         s_app = builder.Build();
