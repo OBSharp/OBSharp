@@ -27,13 +27,6 @@ internal sealed partial class OBSharpPluginLoadContext(string path, ILogger logg
         }
 
         // 2. 默认上下文：复用已经加载的程序集
-        if (Default.Assemblies.FirstOrDefault(i =>
-            AssemblyName.ReferenceMatchesDefinition(i.GetName(), assemblyName)) is { } loaded)
-        {
-            LogAssemblyAlreadyLoaded(name);
-            return loaded;
-        }
-
         LogAssemblyUnresolved(name);
         return base.Load(assemblyName);
     }
@@ -58,14 +51,7 @@ internal sealed partial class OBSharpPluginLoadContext(string path, ILogger logg
             return LoadUnmanagedDllFromPath(resolved);
         }
 
-        // 3. 宿主 deps.json
-        if (HostResolver.ResolveUnmanagedDllToPath(unmanagedDllName) is { } hostPath)
-        {
-            LogUnmanagedDllResolved(unmanagedDllName, hostPath);
-            return LoadUnmanagedDllFromPath(hostPath);
-        }
-
-        // 4. 宿主目录
+        // 3. 宿主目录
         if (ResolveNativeLibrary(hostDirectory, runtimeNative, unmanagedDllName) is { } resolvedHost)
         {
             LogUnmanagedDllResolved(unmanagedDllName, resolvedHost);
