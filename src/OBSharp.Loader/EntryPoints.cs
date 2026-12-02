@@ -15,7 +15,7 @@ public static unsafe class EntryPoints
     private const string RuntimeConfigFileName = "OBSharp.Runtime.runtimeconfig.json";
     private const string TypeName = "OBSharp.OBSModule, OBSharp.Runtime";
 
-    private const int LIBOBS_API_MAJOR_VER = 32;
+    private const int LIBOBS_API_MAJOR_VER = 33;
     private const int LIBOBS_API_MINOR_VER = 0;
     private const int LIBOBS_API_PATCH_VER = 0;
     private const int LIBOBS_API_VER = (LIBOBS_API_MAJOR_VER << 24) | (LIBOBS_API_MINOR_VER << 16) | LIBOBS_API_PATCH_VER;
@@ -32,7 +32,6 @@ public static unsafe class EntryPoints
     private static nint s_obs_module_post_load;
     private static nint s_obs_module_unload;
     private static nint s_obs_module_free_locale;
-
 
     private static bool LoadMethod(string methodName, string? delegateTypeName, [NotNullWhen(true)] out nint @delegate, bool required)
     {
@@ -77,17 +76,16 @@ public static unsafe class EntryPoints
             dataPath = Path.GetFullPath(dataPath);
             Logger.Debug($"OBSharp Data Path: {dataPath}");
 
-            if (Path.GetDirectoryName(unmanaged) is not { Length: not 0 } binArch)
+            if (Path.GetDirectoryName(unmanaged) is not { Length: not 0 } moduleDirectory)
                 throw new DirectoryNotFoundException($"Cannot found the path \"{unmanaged}\"'s parent.");
 
-            if (Path.GetDirectoryName(binArch) is not { Length: not 0 } binBase)
-                throw new DirectoryNotFoundException($"Cannot found the path \"{binArch}\"'s parent.");
+            string managedDirectory = moduleDirectory;
+            Logger.Debug($"CoreCLR Managed Directory: {managedDirectory}");
 
-            string binAny = Path.Combine(binBase, "any");
-            string asm = Path.Combine(binAny, AssemblyFileName);
+            string asm = Path.Combine(managedDirectory, AssemblyFileName);
             Logger.Debug($"OBSharp Managed Path: {asm}");
 
-            string runtimeconfigPath = Path.Combine(binAny, RuntimeConfigFileName);
+            string runtimeconfigPath = Path.Combine(managedDirectory, RuntimeConfigFileName);
             Logger.Debug($"CoreCLR Runtime Config Path: {runtimeconfigPath}");
 
             try
@@ -188,9 +186,6 @@ public static unsafe class EntryPoints
         ((delegate* unmanaged<byte*, void>)s_obs_module_set_locale)(locale);
     }
 
-    // 返回 int 而不是 bool：UnmanagedCallersOnly 的方法签名必须是 blittable 的，bool 不是，
-    // ILC 会把这种方法的函数体整个换成 throw（构建时一条 ILC 警告），obs_module_load 一调就炸。
-    // C 那边的签名是 bool (*)(void)，读到的是 EAX / AL，返回 0 / 1 正好对得上。
     [UnmanagedCallersOnly(EntryPoint = "obs_module_load", CallConvs = new[] { typeof(CallConvCdecl) })]
     public static int Load()
     {

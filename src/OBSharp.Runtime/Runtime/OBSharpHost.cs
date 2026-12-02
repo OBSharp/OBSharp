@@ -6,17 +6,15 @@ using Microsoft.Extensions.Logging;
 namespace OBSharp.Runtime;
 
 /// <summary>
-/// OB# 这个 OBS 模块的宿主：把 OBS 的生命周期回调转给 <see cref="OBSharpPluginManager"/>，
-/// 顺手同步语言。插件本身不归它管。
+/// OB# 模块的宿主：接收 OBS 的生命周期回调，交由 <see cref="OBSharpPluginManager"/> 处理，并同步语言。
 /// </summary>
 internal sealed partial class OBSharpHost(
     OBSharpPluginRegister register,
     OBSharpPluginManager pluginManager,
     ILogger<OBSharpHost> logger)
 {
-
     /// <summary>
-    /// 插件管理，插件管理器（<c>OBSharp.PluginManager</c>）用它启停插件。
+    /// 插件管理入口，供插件管理器启停插件使用。
     /// </summary>
     public OBSharpPluginManager PluginManager => pluginManager;
 
@@ -37,7 +35,6 @@ internal sealed partial class OBSharpHost(
             return "通过 CoreCLR 运行插件";
         }
     }
-
 
     public bool Load()
     {
@@ -102,8 +99,6 @@ internal sealed partial class OBSharpHost(
             {
                 LogCultureInfo(culture);
 
-                // 插件的回调多半不在当前线程上跑，默认线程文化也要一起设，
-                // 插件读 CultureInfo.CurrentUICulture 才能拿到正确的语言。
                 CultureInfo.CurrentUICulture = culture;
                 CultureInfo.CurrentCulture = culture;
                 CultureInfo.DefaultThreadCurrentUICulture = culture;
@@ -121,7 +116,6 @@ internal sealed partial class OBSharpHost(
         LogMethod(nameof(FreeLocale));
         try
         {
-            // 让之后新建的线程回到系统默认文化。
             CultureInfo.DefaultThreadCurrentUICulture = null;
             CultureInfo.DefaultThreadCurrentCulture = null;
         }

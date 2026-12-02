@@ -1,54 +1,55 @@
-using System.Collections.Immutable;
-
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace OBSharp.Runtime;
 
+/// <summary>
+/// 托管插件列表（<c>plugins.ini</c>）：<c>插件名 = true|false</c>。
+/// </summary>
 internal sealed partial class OBSharpPluginRegister(
     IOptions<OBSharpHostOptions> options,
     ILogger<OBSharpPluginRegister> logger)
 {
     private const string ListFileName = "plugins.ini";
-    private const string ListHeader = "; OB# 插件列表：<程序集路径> = <true|false>，由 OB# 维护，写回时手写的注释会被覆盖。";
-    private readonly string _listPath = Path.Combine(options.Value.DataPath, ListFileName);
+    private const string ListHeader = "; OB# 插件列表：<插件名> = <true|false>，由 OB# 维护，写回时手写的注释会被覆盖。";
 
-    private readonly Dictionary<string, bool> _plugins = [];
+    private readonly string _listPath = Path.Combine(options.Value.DataPath, ListFileName);
+    private readonly Dictionary<string, bool> _plugins = new(NameComparison);
 
     public IReadOnlyDictionary<string, bool> Plugins => _plugins;
 
-    public void Add(string path, bool enabled = true)
+    /// <summary>去掉插件名两端的空白与 <c>.cil</c> 扩展名。</summary>
+    public static string NormalizeName(string name)
     {
-        var resolved = ResolvePath(path);
-        LogRegisterAdd(resolved, enabled);
-        _plugins[resolved] = enabled;
+        var trimmed = name.Trim();
+        return trimmed.EndsWith(OBSharpPluginLocator.Extension, StringComparison.OrdinalIgnoreCase)
+            ? trimmed[..^OBSharpPluginLocator.Extension.Length]
+            : trimmed;
+    }
+
+    /// <summary>登记一个插件的启用状态；值没变时不写文件。</summary>
+    public void Set(string name, bool enabled)
+    {
+        var normalized = NormalizeName(name);
+
+        if (_plugins.TryGetValue(normalized, out var current) && current == enabled)
+            return;
+
+        LogRegisterSet(normalized, enabled);
+        _plugins[normalized] = enabled;
         Save();
     }
 
-    public bool Remove(string path)
-    {
-        var resolved = ResolvePath(path);
-        var result = _plugins.Remove(resolved);
-        if (result)
-        {
-            LogRegisterRemove(resolved);
-            Save();
-        }
-        else
-        {
-            LogRegisterRemoveMissing(resolved);
-        }
+    /// <summary>查询列表中的条目是否启用。</summary>
+    public bool TryGetValue(string name, out bool enabled) => _plugins.TryGetValue(NormalizeName(name), out enabled);
 
-        return result;
-    }
-
+    /// <summary>从文件读取插件列表。</summary>
     public void Load()
     {
         LogRegisterPath(_listPath);
 
         if (!File.Exists(_listPath))
         {
-            // 第一次运行是正常情况：等第一次 Save() 才创建列表。
             LogRegisterListMissing(_listPath);
             return;
         }
@@ -78,25 +79,25 @@ internal sealed partial class OBSharpPluginRegister(
                 continue;
             }
 
-            var path = line[..separator].Trim();
+            var name = NormalizeName(line[..separator].ToString());
             var status = line[(separator + 1)..].Trim();
-            if (path.IsEmpty)
+            if (name.Length is 0)
             {
-                LogRegisterLineSkipped(lineNumber, "empty path");
+                LogRegisterLineSkipped(lineNumber, "empty plugin name");
                 skipped++;
                 continue;
             }
 
-            var resolved = ResolvePath(path);
             var enabled = bool.TryParse(status, out bool value) && value;
-            _plugins[resolved] = enabled;
+            _plugins[name] = enabled;
             parsed++;
-            LogRegisterEntry(lineNumber, resolved, enabled);
+            LogRegisterEntry(lineNumber, name, enabled);
         }
 
         LogRegisterLoaded(_listPath, parsed, skipped);
     }
 
+    /// <summary>插件列表保存到文件。</summary>
     public void Save()
     {
         LogRegisterSaving(_listPath, _plugins.Count);
@@ -104,67 +105,14 @@ internal sealed partial class OBSharpPluginRegister(
         using var writer = File.CreateText(_listPath);
         writer.WriteLine(ListHeader);
         writer.WriteLine();
-        foreach (var kvp in _plugins)
-        {
-            writer.WriteLine($"{RestorePath(kvp.Key)} = {kvp.Value}");
-        }
+        foreach (var pair in _plugins.OrderBy(static i => i.Key, NameComparison))
+            writer.WriteLine($"{pair.Key} = {(pair.Value ? "true" : "false")}");
     }
 
-    private string ResolvePath(ReadOnlySpan<char> path)
-    {
-        string prefix = string.Empty;
+    private static StringComparer NameComparison => OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase
+        : StringComparer.Ordinal;
 
-        // $binAny 必须排在 $bin 前面判断：两个前缀都以 "$bin" 开头，先判 $bin 会把
-        // "$binAny/..." 里的 "$bin" 吃掉、剩下的 "Any/..." 拼到 bin/64bit 后面。
-        //
-        // 为什么需要这个前缀：OBS 只告诉模块两个目录 —— 二进制目录（bin/64bit）和
-        // 数据目录（data），托管程序集所在的 bin/any 没有对应的 obs_module_t 字段。
-        // Loader 是自己从 bin/64bit 往上一级再拼 "any" 找到 crypto 宿主的（见
-        // OBSharp.Loader 的 EntryPoints），这里用同一套推导。
-        if (path.StartsWith(@"$binAny\") || path.StartsWith("$binAny/"))
-        {
-            prefix = BinAnyPath;
-            path = path[8..];
-        }
-        else if (path.StartsWith(@"$bin\") || path.StartsWith("$bin/"))
-        {
-            prefix = options.Value.BinaryPath;
-            path = path[5..];
-        }
-        else if (path.StartsWith(@"$data\") || path.StartsWith("$data/"))
-        {
-            prefix = options.Value.DataPath;
-            path = path[6..];
-        }
-
-        string final = string.IsNullOrEmpty(prefix)
-            ? path.ToString()
-            : Path.Combine(prefix, path.ToString());
-
-        return Path.GetFullPath(final);
-    }
-
-    private string RestorePath(string path)
-    {
-        // 顺序跟 ResolvePath 一致：bin/any 里的路径都以 BinaryPath 的父目录开头，
-        // 先判 BinaryPath 不会命中，但先判 binAny 可以避免以后把 any 挪到别处时出错。
-        if (path.StartsWith(BinAnyPath, StringComparison.InvariantCulture))
-            return Path.Combine("$binAny", path[BinAnyPath.Length..]);
-        else if (path.StartsWith(options.Value.BinaryPath, StringComparison.InvariantCulture))
-            return Path.Combine("$bin", path[options.Value.BinaryPath.Length..]);
-        else if (path.StartsWith(options.Value.DataPath, StringComparison.InvariantCulture))
-            return Path.Combine("$data", path[options.Value.DataPath.Length..]);
-        return path;
-    }
-
-    /// <summary>
-    /// 托管程序集目录：<c>&lt;bundle&gt;/bin/any</c>。
-    /// </summary>
-    /// <remarks>
-    /// 由二进制目录推导而来（<c>bin/64bit</c> 的同级 <c>any</c>），跟
-    /// <c>OBSharp.Loader</c> 找 <c>OBSharp.Runtime.dll</c> 的算法完全一致 ——
-    /// 两边各算各的，但必须得出同一个目录，否则宿主和 Loader 会看到不同的插件列表。
-    /// </remarks>
     [LoggerMessage(LogLevel.Debug, "Plugin list file: {ListPath}")]
     private partial void LogRegisterPath(string listPath);
 
@@ -177,28 +125,12 @@ internal sealed partial class OBSharpPluginRegister(
     [LoggerMessage(LogLevel.Warning, "Skipped plugin list line {LineNumber}: {Reason}")]
     private partial void LogRegisterLineSkipped(int lineNumber, string reason);
 
-    [LoggerMessage(LogLevel.Debug, "Plugin list line {LineNumber}: {PluginPath} (enabled={Enabled})")]
-    private partial void LogRegisterEntry(int lineNumber, string pluginPath, bool enabled);
+    [LoggerMessage(LogLevel.Debug, "Plugin list line {LineNumber}: {PluginName} (enabled={Enabled})")]
+    private partial void LogRegisterEntry(int lineNumber, string pluginName, bool enabled);
 
-    [LoggerMessage(LogLevel.Debug, "Registering plugin {PluginPath} (enabled={Enabled})")]
-    private partial void LogRegisterAdd(string pluginPath, bool enabled);
-
-    [LoggerMessage(LogLevel.Debug, "Unregistered plugin {PluginPath}")]
-    private partial void LogRegisterRemove(string pluginPath);
-
-    [LoggerMessage(LogLevel.Debug, "Plugin {PluginPath} was not in the list; nothing to remove")]
-    private partial void LogRegisterRemoveMissing(string pluginPath);
+    [LoggerMessage(LogLevel.Debug, "Plugin list: {PluginName} = {Enabled}")]
+    private partial void LogRegisterSet(string pluginName, bool enabled);
 
     [LoggerMessage(LogLevel.Debug, "Writing plugin list to {ListPath} ({Count} entries)")]
     private partial void LogRegisterSaving(string listPath, int count);
-
-    private string BinAnyPath
-    {
-        get
-        {
-            string binaryPath = options.Value.BinaryPath;
-            string? binBase = Path.GetDirectoryName(binaryPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-            return binBase is null ? binaryPath : Path.Combine(binBase, "any");
-        }
-    }
 }

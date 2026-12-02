@@ -157,7 +157,8 @@
         "dependencies": {
           "Microsoft.Extensions.Hosting": "[11.0.0, )",
           "OBSharp.Interop.OBS": "[0.0.1-alpha.4, )",
-          "OBSharp.Interop.Qt": "[0.0.1-alpha.5, )"
+          "OBSharp.Interop.Qt": "[0.0.1-alpha.5, )",
+          "OBSharp.Interop.Qt.runtime.win-x64": "[0.0.1-alpha.5, )"
         }
       },
       "Microsoft.Extensions.Hosting": {
@@ -195,6 +196,12 @@
         "requested": "[0.0.1-alpha.5, )",
         "resolved": "0.0.1-alpha.5",
         "contentHash": "drH9SxBEPRo8BcLQj25Eo+fgY/7kyr7MVD/Vc+8h6+iQ02F9COkRo2LZLVb4FQuqhb14f+YlvgaXaeVUas+6pg=="
+      },
+      "OBSharp.Interop.Qt.runtime.win-x64": {
+        "type": "CentralTransitive",
+        "requested": "[0.0.1-alpha.5, )",
+        "resolved": "0.0.1-alpha.5",
+        "contentHash": "fjol23x9ZFn9l80hpOllFJP6nQtTxWOzdnisyg1VrSmen9axCTIU6fZM+J/0BHuTf7bIC2w5wpOQDzLQolaPSw=="
       }
     },
     "net11.0/linux-arm64": {
@@ -214,9 +221,15 @@
       },
       "OBSharp.Interop.Qt.runtime.linux-arm64": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.4, )",
+        "requested": "[0.0.1-alpha.5, )",
         "resolved": "0.0.1-alpha.5",
         "contentHash": "Y4Vgt68a5O8JWKp0t8MS5YyjvIshwa/JI13ipcn8TfxF8gWKlY+V7m1NUovwCHEAIW4NgThRBYiG2aD4VwfVrw=="
+      },
+      "OBSharp.Interop.Qt.runtime.win-x64": {
+        "type": "CentralTransitive",
+        "requested": "[0.0.1-alpha.5, )",
+        "resolved": "0.0.1-alpha.5",
+        "contentHash": "fjol23x9ZFn9l80hpOllFJP6nQtTxWOzdnisyg1VrSmen9axCTIU6fZM+J/0BHuTf7bIC2w5wpOQDzLQolaPSw=="
       }
     },
     "net11.0/linux-x64": {
@@ -236,9 +249,15 @@
       },
       "OBSharp.Interop.Qt.runtime.linux-x64": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.4, )",
+        "requested": "[0.0.1-alpha.5, )",
         "resolved": "0.0.1-alpha.5",
         "contentHash": "ggb6VC+IL+tJ/S2fGJfKL7jGypixyrUGKPMpSv+QzmCgf2mP7UrSjqJSSYziiXsTClLqQPQoQlQO8apOBtHjxA=="
+      },
+      "OBSharp.Interop.Qt.runtime.win-x64": {
+        "type": "CentralTransitive",
+        "requested": "[0.0.1-alpha.5, )",
+        "resolved": "0.0.1-alpha.5",
+        "contentHash": "fjol23x9ZFn9l80hpOllFJP6nQtTxWOzdnisyg1VrSmen9axCTIU6fZM+J/0BHuTf7bIC2w5wpOQDzLQolaPSw=="
       }
     },
     "net11.0/osx-arm64": {
@@ -258,9 +277,15 @@
       },
       "OBSharp.Interop.Qt.runtime.osx-arm64": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.4, )",
+        "requested": "[0.0.1-alpha.5, )",
         "resolved": "0.0.1-alpha.5",
         "contentHash": "7zRg+bSSLncFtaOKPbPy+i2pZ0+MIJp6Vl+ZUupRIU3OFiVsbYlc53sKF49pasSpMAmWUUu5jR1ge4lOpt11/Q=="
+      },
+      "OBSharp.Interop.Qt.runtime.win-x64": {
+        "type": "CentralTransitive",
+        "requested": "[0.0.1-alpha.5, )",
+        "resolved": "0.0.1-alpha.5",
+        "contentHash": "fjol23x9ZFn9l80hpOllFJP6nQtTxWOzdnisyg1VrSmen9axCTIU6fZM+J/0BHuTf7bIC2w5wpOQDzLQolaPSw=="
       }
     },
     "net11.0/osx-x64": {
@@ -280,9 +305,15 @@
       },
       "OBSharp.Interop.Qt.runtime.osx-x64": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.4, )",
+        "requested": "[0.0.1-alpha.5, )",
         "resolved": "0.0.1-alpha.5",
         "contentHash": "EKHiTXxifxW1w53knI3eDqoQOf6aVu+LgG7qmZV0ObYWF5vK1zotPjxW9dwDWGH8yYVjj7D3x4Xd6a7SrspDlQ=="
+      },
+      "OBSharp.Interop.Qt.runtime.win-x64": {
+        "type": "CentralTransitive",
+        "requested": "[0.0.1-alpha.5, )",
+        "resolved": "0.0.1-alpha.5",
+        "contentHash": "fjol23x9ZFn9l80hpOllFJP6nQtTxWOzdnisyg1VrSmen9axCTIU6fZM+J/0BHuTf7bIC2w5wpOQDzLQolaPSw=="
       }
     },
     "net11.0/win-arm64": {
@@ -302,9 +333,15 @@
       },
       "OBSharp.Interop.Qt.runtime.win-arm64": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.4, )",
+        "requested": "[0.0.1-alpha.5, )",
         "resolved": "0.0.1-alpha.5",
         "contentHash": "u++P7FrXOd7Jk/+sjTu1C9YPmaF3KCJQpkXcRJ5aF+1eWoSIirWSwZNXkbTXCg8svk4CFF6ic7fE7EztYHqZrQ=="
+      },
+      "OBSharp.Interop.Qt.runtime.win-x64": {
+        "type": "CentralTransitive",
+        "requested": "[0.0.1-alpha.5, )",
+        "resolved": "0.0.1-alpha.5",
+        "contentHash": "fjol23x9ZFn9l80hpOllFJP6nQtTxWOzdnisyg1VrSmen9axCTIU6fZM+J/0BHuTf7bIC2w5wpOQDzLQolaPSw=="
       }
     },
     "net11.0/win-x64": {
@@ -324,7 +361,7 @@
       },
       "OBSharp.Interop.Qt.runtime.win-x64": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.4, )",
+        "requested": "[0.0.1-alpha.5, )",
         "resolved": "0.0.1-alpha.5",
         "contentHash": "fjol23x9ZFn9l80hpOllFJP6nQtTxWOzdnisyg1VrSmen9axCTIU6fZM+J/0BHuTf7bIC2w5wpOQDzLQolaPSw=="
       }

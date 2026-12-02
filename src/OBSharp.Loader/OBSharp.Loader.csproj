@@ -2,10 +2,14 @@
   <PropertyGroup>
     <PublishAot>true</PublishAot>
     <AssemblyName>OBSharp</AssemblyName>
+    <StaticNetHost>true</StaticNetHost>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="OBSharp.Interop.OBS" />
     <PackageReference Include="Shimakaze.HostFxr" />
     <PackageReference Include="Shimakaze.NetHost" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OBSharp.Runtime\OBSharp.Runtime.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

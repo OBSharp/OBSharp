@@ -1,54 +1,69 @@
 # OBSharp
 
-OBSharp 是一个面向 OBS Studio 的 .NET 插件宿主。它通过原生加载器启动 CoreCLR，并由托管运行时发现、加载和管理 .NET 插件。
+OBSharp 是面向 OBS Studio 的 .NET 插件宿主，包含插件加载器、插件运行时、插件 SDK 与插件管理器。
 
 ## 项目组成
 
-- `src/OBSharp.Loader`：NativeAOT 原生加载器，导出 OBS 模块入口并启动 .NET Runtime。
-- `src/OBSharp.Runtime`：托管宿主，处理 OBS 生命周期、插件发现与加载。
-- `src/OBSharp.Sdk`：插件开发 SDK，提供 `ObsPlugin` 基类及相关依赖。
+- `src/OBSharp.Loader`：OBS 模块加载器。
+- `src/OBSharp.Runtime`：插件运行时。
+- `src/OBSharp.Sdk`：插件开发 SDK。
 
 ## 插件开发
 
-插件应引用 `OBSharp.Sdk`，并在插件程序集内提供一个非抽象的 `ObsPlugin` 子类。宿主通过依赖注入创建该类型，并依次调用插件生命周期方法。
+插件引用 `OBSharp.Sdk`，并在程序集内提供一个非抽象的 `ObsPlugin` 子类。宿主创建该类型的实例，并依次调用 `Load`、`PostLoad`、`Unload`。
 
 ```csharp
 using OBSharp;
 
 public sealed class ExamplePlugin(ObsPluginInfo info) : ObsPlugin(info)
 {
-    public override bool Load()
-    {
-        // 初始化插件；成功时返回 true。
-        return true;
-    }
+    public override bool Load() => true;
 
     public override void Unload()
     {
-        // 释放插件自行持有的资源。
     }
 }
 ```
 
-`ObsPlugin` 提供 `Name`、`Description`、`Load`、`PostLoad` 和 `Unload` 等成员。插件可重写 `PostLoad` 来执行依赖其他插件的初始化工作。
+`ObsPlugin` 提供 `Name`、`Description`、`Load`、`PostLoad`、`Unload`。插件可重写 `PostLoad`，执行依赖其他插件的初始化。
 
-## 插件注册
+## 插件列表
 
-宿主从 OBS 提供的数据目录读取 `plugins.ini`。每行使用以下格式指定插件程序集及是否启用：
+插件列表是模块数据目录下的 `plugins.ini`，每行一个插件：
 
 ```ini
-<程序集路径> = <true|false>
+<插件名> = <true|false>
 ```
 
-路径可使用以下前缀：
+插件名为程序集文件名（不含 `.cil` 扩展名）。程序集路径由宿主按以下顺序解析：
 
-- `$bin/`：OBS 模块二进制目录。
-- `$binAny/`：托管程序集目录（通常为 `bin/any`）。
-- `$data/`：OBS 模块数据目录。
+1. Runtime 程序集所在目录：`<目录>/<插件>.cil`、`<目录>/<插件>/<插件>.cil`。
+2. OBS 插件目录：
+   - `<OBS_PLUGINS_PATH>/<插件>/<插件>.cil`，`OBS_PLUGINS_PATH` 为环境变量，多个路径按平台的路径分隔符分隔；
+   - Windows：`%ProgramData%\obs-studio\plugins\<插件>\<插件>.cil`，或便携安装的 `plugins\<插件>\<插件>.cil`；
+   - Linux：`/usr/<系统库>/obs-modules/plugins/<插件>.cil`、`$XDG_DATA_HOME/obs-studio/plugins/<插件>/<插件>.cil`；
+   - macOS：`<插件>.plugin/Contents/MacOS/<插件>.cil`，位于 `OBS_PLUGINS_PATH` 或 `~/Library/Application Support/obs-studio/plugins`。
+
+托管插件程序集使用 `.cil` 扩展名，不会被 OBS 作为非托管模块加载。未在 `plugins.ini` 中登记的插件默认禁用。
+
+## 部署结构
+
+```text
+plugins/OBSharp/                  # Windows: %ProgramData%\obs-studio\plugins\OBSharp
+                                  # Linux:   $XDG_DATA_HOME/obs-studio/plugins/OBSharp
+  OBSharp.dll                     # OBS 模块，Linux 上为 OBSharp.so
+  OBSharp.Runtime.dll             # 插件运行时
+  ...                             # 运行时依赖
+  data/                           # 模块数据目录
+    plugins.ini
+
+```
+
+macOS 的插件包为 `OBSharp.plugin`：模块 `OBSharp.dylib` 与运行时位于 `Contents/MacOS/`，数据位于 `Contents/Resources/`。
 
 ## 构建
 
-仓库通过 `global.json` 固定 .NET SDK 版本。恢复和构建 SDK：
+仓库通过 `global.json` 固定 .NET SDK 版本。恢复、构建与打包 SDK：
 
 ```powershell
 dotnet restore src/OBSharp.Sdk --graph --artifacts-path artifacts
@@ -56,7 +71,7 @@ dotnet build src/OBSharp.Sdk --graph --artifacts-path artifacts --configuration 
 dotnet pack src/OBSharp.Sdk --graph --artifacts-path artifacts --configuration Release --no-restore --no-build
 ```
 
-Runtime 和 Loader 需要针对目标 RID 构建；完整的多平台构建与打包由 [GitHub Actions workflow](.github/workflows/build.yml) 中的 `build-native` job 执行。
+Runtime 与 Loader 按目标 RID 构建，多平台构建与打包由 [GitHub Actions workflow](.github/workflows/build.yml) 的 `build-native` job 执行。
 
 ## 许可证
 

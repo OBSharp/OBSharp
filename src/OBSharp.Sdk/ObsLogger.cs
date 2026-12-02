@@ -10,13 +10,10 @@ using ObsLogLevel = OBSharp.Interop.OBS.Log;
 namespace OBSharp;
 
 /// <summary>
-/// 插件日志的落地：把 .NET 的 <see cref="LogLevel"/> 映射到 OBS 的 log level 写进 OBS 日志，
-/// 每行是 <c>[插件标识符] [级别] 分类: 消息</c>（跟宿主的 <c>[OBSharp] ...</c> 一个形状），
-/// scope 串在消息前面。
+/// OBS 日志桥接器。
 /// </summary>
 internal sealed class ObsLogger(string pluginId, string categoryName, IExternalScopeProvider scopes) : ILogger
 {
-    // 过滤是 LoggerFactory 按 Logging:LogLevel 做掉的，到这里就写。
     public bool IsEnabled(LogLevel logLevel) => true;
 
     public IDisposable BeginScope<TState>(TState state) where TState : notnull => scopes.Push(state);
@@ -31,7 +28,7 @@ internal sealed class ObsLogger(string pluginId, string categoryName, IExternalS
         var obsLogLevel = logLevel switch
         {
             LogLevel.Trace => (ObsLogLevel)500,
-            LogLevel.Debug =>  ObsLogLevel.Debug,
+            LogLevel.Debug => ObsLogLevel.Debug,
             LogLevel.Information => ObsLogLevel.Info,
             LogLevel.Warning => ObsLogLevel.Warning,
             LogLevel.Error => ObsLogLevel.Error,
@@ -61,9 +58,6 @@ internal sealed class ObsLogger(string pluginId, string categoryName, IExternalS
         Debug.WriteLine(line);
         Obs.Blog((int)obsLogLevel, line);
 
-        // The exception itself was being dropped: formatter() renders the message only, so a
-        // failed plugin load produced one line with no type, message or stack. That is exactly
-        // the case where the detail matters most, so emit it on its own lines.
         if (exception is not null)
         {
             foreach (string detail in Describe(exception))
@@ -71,15 +65,7 @@ internal sealed class ObsLogger(string pluginId, string categoryName, IExternalS
         }
     }
 
-    /// <summary>
-    /// Renders an exception (and its inner exceptions) as indented lines.
-    /// </summary>
-    /// <remarks>
-    /// Kept multi-line rather than one blob: OBS's log is line-oriented, and a 40-line stack
-    /// trace prefixed on every line is far easier to read than one enormous line. Inner
-    /// exceptions are included because loader failures are almost always wrapped
-    /// (TargetInvocationException -> FileNotFoundException -> ...).
-    /// </remarks>
+    /// <summary>异常及其内部异常按缩进展开为多行文本。</summary>
     private static IEnumerable<string> Describe(Exception exception)
     {
         var depth = 0;

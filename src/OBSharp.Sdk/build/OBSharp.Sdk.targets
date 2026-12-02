@@ -12,6 +12,7 @@
 
   <PropertyGroup>
     <OBSharpExcludeHostAssembliesFromOutput Condition="'$(OBSharpExcludeHostAssembliesFromOutput)' == ''">true</OBSharpExcludeHostAssembliesFromOutput>
+    <TargetExt Condition="'$(TargetExt)' == ''">.cil</TargetExt>
   </PropertyGroup>
 
   <ItemGroup>

@@ -22,15 +22,15 @@
       },
       "Shimakaze.HostFxr": {
         "type": "Direct",
-        "requested": "[0.0.10, )",
-        "resolved": "0.0.10",
-        "contentHash": "ZR8gCqump8Wj+Pee2NfHeZoEmcy7JfG/FHU8bn5GAkykl3GoeeNlKEWAYnfQPcff+DuTs4lLYAm+d6ok/SCaYQ=="
+        "requested": "[0.0.11, )",
+        "resolved": "0.0.11",
+        "contentHash": "TS8JMwH99nF67dCOAu66AvcYub9yC4AcTNVUP/jejujGVEt+ab97Vj2N1LBjkN0tL7vsGCbPX9/2v1QIr6DzxA=="
       },
       "Shimakaze.NetHost": {
         "type": "Direct",
-        "requested": "[0.0.10, )",
-        "resolved": "0.0.10",
-        "contentHash": "G5rQrB1H1XtypougGR4xFNWaWgm2v6QOjBW8Ah3eXvVYZvIcxNHow6pLFhV2wwdONvChXs11izvmvCHBPwQKWA=="
+        "requested": "[0.0.11, )",
+        "resolved": "0.0.11",
+        "contentHash": "dBdx2OlKOFoN6DlWjgNhZZUfjLYxRT0c9zLl42WMV68v6Lgb1notTFOtE9M/Owj4d+iJXV/9tUMbNPT07/91kQ=="
       }
     },
     "net11.0/linux-arm64": {

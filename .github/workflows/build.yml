@@ -108,33 +108,33 @@ jobs:
         include:
           - runs-on: windows-2025-vs2026
             rid: win-x64
-            loader: OBSharp/bin/64bit/
-            runtime: OBSharp/bin/any/
+            loader: OBSharp/
+            runtime: OBSharp/
             data: OBSharp/data/
           - runs-on: windows-11-vs2026-arm
             rid: win-arm64
-            loader: OBSharp/bin/64bit/
-            runtime: OBSharp/bin/any/
+            loader: OBSharp/
+            runtime: OBSharp/
             data: OBSharp/data/
           - runs-on: ubuntu-26.04
             rid: linux-x64
-            loader: OBSharp/bin/64bit/
-            runtime: OBSharp/bin/any/
+            loader: OBSharp/
+            runtime: OBSharp/
             data: OBSharp/data/
           - runs-on: ubuntu-26.04-arm
             rid: linux-arm64
-            loader: OBSharp/bin/64bit/
-            runtime: OBSharp/bin/any/
+            loader: OBSharp/
+            runtime: OBSharp/
             data: OBSharp/data/
           - runs-on: macos-26
             rid: osx-x64
             loader: OBSharp.plugin/Contents/MacOS/
-            runtime: OBSharp.plugin/Contents/any/
+            runtime: OBSharp.plugin/Contents/MacOS/
             data: OBSharp.plugin/Contents/Resources/
           - runs-on: macos-26
             rid: osx-arm64
             loader: OBSharp.plugin/Contents/MacOS/
-            runtime: OBSharp.plugin/Contents/any/
+            runtime: OBSharp.plugin/Contents/MacOS/
             data: OBSharp.plugin/Contents/Resources/
     steps:
       - name: 签出仓库
@@ -190,7 +190,7 @@ jobs:
 
       - name: 复制 data
         run: |-
-          $source = "src/OBSharp.Runtime/Data/*"
+          $source = "src/OBSharp.Runtime/data/*"
           $destination = New-Item -ItemType Directory -Force -Path "out/${{ matrix.data }}"
           Copy-Item -Path $source -Destination $destination -Recurse -Force
 
@@ -207,7 +207,7 @@ jobs:
             <key>CFBundleDisplayName</key>
             <string>OB♯</string>
             <key>CFBundleExecutable</key>
-            <string>OBSharp</string>
+            <string>OBSharp.dylib</string>
             <key>CFBundleIdentifier</key>
             <string>dev.shimakaze.obsharp</string>
             <key>CFBundleInfoDictionaryVersion</key>

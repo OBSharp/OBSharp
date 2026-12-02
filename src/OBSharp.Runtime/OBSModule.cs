@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using OBSharp.Interop.OBS;
 using OBSharp.Runtime;
@@ -21,9 +22,8 @@ public static partial class OBSModule
     {
         Module module = new(lpModule, false);
 
-        var binaryPath = Obs.GetModuleBinaryPath(module);
-        binaryPath = Path.GetDirectoryName(binaryPath);
-        binaryPath = Path.GetDirectoryName(binaryPath);
+        var moduleBinary = Obs.GetModuleBinaryPath(module);
+        var binaryPath = moduleBinary is null ? null : Path.GetDirectoryName(moduleBinary);
         var dataPath = Obs.GetModuleDataPath(module);
         Debug.Assert(!string.IsNullOrEmpty(binaryPath));
         Debug.Assert(!string.IsNullOrEmpty(dataPath));
@@ -45,13 +45,17 @@ public static partial class OBSModule
             });
 
         builder.Services.AddSingleton<OBSharpPluginRegister>();
-        builder.Services.AddSingleton<OBSharpPluginManager>();
+        builder.Services.AddSingleton<OBSharpPluginLocator>();
+        builder.Services.AddSingleton(sp => new OBSharpPluginManager(
+            sp.GetRequiredService<OBSharpPluginRegister>(),
+            sp.GetRequiredService<OBSharpPluginLocator>(),
+            sp.GetRequiredService<IOptions<OBSharpHostOptions>>(),
+            sp.GetRequiredService<ILogger<OBSharpPluginManager>>(),
+            sp));
         builder.Services.AddSingleton<OBSharpHost>();
 
         s_app = builder.Build();
 
-        // 这两个路径是排查「插件列表读不到 / 插件 dll 找不到」的第一条线索：
-        // 它们决定 $bin / $binAny / $data 三个前缀解析到哪里。
         var startupLogger = s_app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("OBSharp.OBSModule");
         LogModuleBinaryPath(startupLogger, binaryPath);
         LogModuleDataPath(startupLogger, dataPath);
