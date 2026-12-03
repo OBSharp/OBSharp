@@ -483,24 +483,54 @@ public sealed partial class OBSharpPluginManager
 
     private static bool PathsEqual(string left, string right) => PathComparison.Equals(left, right);
 
+    /// <summary>
+    /// 判断插件路径是否位于运行时目录之下；这类插件随模块一起分发，属于内置插件。
+    /// </summary>
+    private bool IsBuiltInPath(string? path)
+    {
+        string directory = _locator.RuntimeDirectory;
+        if (string.IsNullOrEmpty(directory) || string.IsNullOrEmpty(path))
+            return false;
+
+        string fullDirectory = Path.GetFullPath(directory);
+        string prefix = Path.EndsInDirectorySeparator(fullDirectory)
+            ? fullDirectory
+            : fullDirectory + Path.DirectorySeparatorChar;
+
+        bool builtIn = Path.GetFullPath(path).StartsWith(prefix, PathNameComparison);
+
+
+        return builtIn;
+    }
+
     private static StringComparer NameComparison => OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase
         : StringComparer.Ordinal;
 
     private static StringComparer PathComparison => NameComparison;
 
-    private static OBSharpPluginEntry CreateEntry(string name, string? path, bool enabled, OBSharpPluginInfo? info) => new()
+    private static StringComparison PathNameComparison => OperatingSystem.IsWindows()
+        ? StringComparison.OrdinalIgnoreCase
+        : StringComparison.Ordinal;
+
+    private OBSharpPluginEntry CreateEntry(string name, string? path, bool enabled, OBSharpPluginInfo? info)
     {
-        Name = name,
-        DisplayName = info?.Title,
-        Path = path ?? info?.Path,
-        Description = info?.Description,
-        Enabled = enabled,
-        State = info?.Status ?? (path is null
-            ? OBSharpPluginStatus.Missing
-            : enabled ? OBSharpPluginStatus.NotLoaded : OBSharpPluginStatus.Disabled),
-        Error = info?.Exception?.Message,
-    };
+        string? resolvedPath = path ?? info?.Path;
+
+        return new()
+        {
+            Name = name,
+            DisplayName = info?.Title,
+            Path = resolvedPath,
+            Description = info?.Description,
+            Enabled = enabled,
+            IsBuiltIn = IsBuiltInPath(resolvedPath),
+            State = info?.Status ?? (path is null
+                ? OBSharpPluginStatus.Missing
+                : enabled ? OBSharpPluginStatus.NotLoaded : OBSharpPluginStatus.Disabled),
+            Error = info?.Exception?.Message,
+        };
+    }
 
     [LoggerMessage(LogLevel.Debug, "Enable {PluginName}: {PluginPath}")]
     private partial void LogEnable(string pluginName, string pluginPath);

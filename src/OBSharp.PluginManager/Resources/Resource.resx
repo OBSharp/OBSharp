@@ -16,69 +16,24 @@
     <value>OB# Plugin Manager</value>
   </data>
   <data name="PluginDescription" xml:space="preserve">
-    <value>Enable, disable and reload OB# plugins from OBS</value>
+    <value>Manage OB# plugins from OBS</value>
   </data>
   <data name="WindowTitle" xml:space="preserve">
     <value>OB# Plugin Manager</value>
   </data>
-  <data name="ColumnName" xml:space="preserve">
-    <value>Name</value>
-  </data>
-  <data name="ColumnState" xml:space="preserve">
-    <value>State</value>
-  </data>
-  <data name="ColumnPath" xml:space="preserve">
-    <value>Path</value>
-  </data>
-  <data name="EnableButton" xml:space="preserve">
-    <value>Enable</value>
-  </data>
-  <data name="DisableButton" xml:space="preserve">
-    <value>Disable</value>
-  </data>
-  <data name="ReloadButton" xml:space="preserve">
-    <value>Reload</value>
-  </data>
-  <data name="RefreshButton" xml:space="preserve">
-    <value>Refresh</value>
-  </data>
-  <data name="NoSelection" xml:space="preserve">
-    <value>Select a plugin to see its details.</value>
-  </data>
   <data name="EmptyList" xml:space="preserve">
-    <value>No managed plugins found. Add a .cil assembly and refresh.</value>
+    <value>No managed plugins found.</value>
   </data>
-  <data name="PathMissing" xml:space="preserve">
-    <value>(not found)</value>
+  <data name="SaveButton" xml:space="preserve">
+    <value>Save</value>
   </data>
-  <data name="ErrorPrefix" xml:space="preserve">
-    <value>Error: </value>
+  <data name="DontSaveButton" xml:space="preserve">
+    <value>Don't save</value>
   </data>
-  <data name="FailedWithoutMessage" xml:space="preserve">
-    <value>The plugin reported a failed Load().</value>
+  <data name="BuiltInBadge" xml:space="preserve">
+    <value>Built-in</value>
   </data>
-  <data name="StateDisabled" xml:space="preserve">
-    <value>Disabled</value>
-  </data>
-  <data name="StateNotLoaded" xml:space="preserve">
-    <value>Not loaded</value>
-  </data>
-  <data name="StateLoading" xml:space="preserve">
-    <value>Loading</value>
-  </data>
-  <data name="StateLoaded" xml:space="preserve">
-    <value>Loaded</value>
-  </data>
-  <data name="StateUnloading" xml:space="preserve">
-    <value>Unloading</value>
-  </data>
-  <data name="StateFailed" xml:space="preserve">
-    <value>Failed</value>
-  </data>
-  <data name="StateMissing" xml:space="preserve">
-    <value>Missing</value>
-  </data>
-  <data name="SummaryFormat" xml:space="preserve">
-    <value>{0} plugin(s): {1} loaded, {2} failed, {3} disabled, {4} missing</value>
+  <data name="SaveFailedFormat" xml:space="preserve">
+    <value>Could not save these plugins: {0}</value>
   </data>
 </root>

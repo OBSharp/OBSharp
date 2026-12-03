@@ -16,69 +16,24 @@
     <value>OB# 插件管理器</value>
   </data>
   <data name="PluginDescription" xml:space="preserve">
-    <value>在 OBS 里启用、禁用和重新加载 OB# 插件</value>
+    <value>在 OBS 中管理 OB# 插件</value>
   </data>
   <data name="WindowTitle" xml:space="preserve">
     <value>OB# 插件管理器</value>
   </data>
-  <data name="ColumnName" xml:space="preserve">
-    <value>名称</value>
-  </data>
-  <data name="ColumnState" xml:space="preserve">
-    <value>状态</value>
-  </data>
-  <data name="ColumnPath" xml:space="preserve">
-    <value>路径</value>
-  </data>
-  <data name="EnableButton" xml:space="preserve">
-    <value>启用</value>
-  </data>
-  <data name="DisableButton" xml:space="preserve">
-    <value>禁用</value>
-  </data>
-  <data name="ReloadButton" xml:space="preserve">
-    <value>重新加载</value>
-  </data>
-  <data name="RefreshButton" xml:space="preserve">
-    <value>刷新</value>
-  </data>
-  <data name="NoSelection" xml:space="preserve">
-    <value>选择一个插件查看详情。</value>
-  </data>
   <data name="EmptyList" xml:space="preserve">
-    <value>没有找到托管插件。放入 .cil 程序集后刷新。</value>
+    <value>没有找到托管插件。</value>
   </data>
-  <data name="PathMissing" xml:space="preserve">
-    <value>（未找到）</value>
+  <data name="SaveButton" xml:space="preserve">
+    <value>保存</value>
   </data>
-  <data name="ErrorPrefix" xml:space="preserve">
-    <value>错误：</value>
+  <data name="DontSaveButton" xml:space="preserve">
+    <value>不保存</value>
   </data>
-  <data name="FailedWithoutMessage" xml:space="preserve">
-    <value>插件报告加载失败（Load() 返回 false）。</value>
+  <data name="BuiltInBadge" xml:space="preserve">
+    <value>内置</value>
   </data>
-  <data name="StateDisabled" xml:space="preserve">
-    <value>已禁用</value>
-  </data>
-  <data name="StateNotLoaded" xml:space="preserve">
-    <value>未加载</value>
-  </data>
-  <data name="StateLoading" xml:space="preserve">
-    <value>加载中</value>
-  </data>
-  <data name="StateLoaded" xml:space="preserve">
-    <value>已加载</value>
-  </data>
-  <data name="StateUnloading" xml:space="preserve">
-    <value>卸载中</value>
-  </data>
-  <data name="StateFailed" xml:space="preserve">
-    <value>失败</value>
-  </data>
-  <data name="StateMissing" xml:space="preserve">
-    <value>未找到</value>
-  </data>
-  <data name="SummaryFormat" xml:space="preserve">
-    <value>共 {0} 个插件：{1} 个已加载，{2} 个失败，{3} 个已禁用，{4} 个未找到</value>
+  <data name="SaveFailedFormat" xml:space="preserve">
+    <value>无法保存以下插件：{0}</value>
   </data>
 </root>

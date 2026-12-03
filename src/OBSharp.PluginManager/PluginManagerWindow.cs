@@ -23,7 +23,7 @@ internal sealed class PluginManagerWindow
     private readonly QWidget _dialogWidget;
     private readonly PluginManagerPanel _panel;
 
-    public PluginManagerWindow(OBSharpPluginManager manager, ILoggerFactory loggerFactory, string selfPath)
+    public PluginManagerWindow(OBSharpPluginManager manager, ILoggerFactory loggerFactory)
     {
         nint mainWindow = ObsFrontend.GetMainWindow();
         var parent = mainWindow is 0 ? QWidget.Null : new QWidget(mainWindow, ownsHandle: false);
@@ -35,9 +35,10 @@ internal sealed class PluginManagerWindow
         _dialogWidget.Resize(560, 420);
 
         QVBoxLayout layout = new(_dialogWidget, ownsHandle: false);
+        layout.As<QLayout>().SetContentsMargins(0, 0, 0, 0);
         var box = layout.As<QBoxLayout>();
 
-        _panel = new(manager, loggerFactory.CreateLogger<PluginManagerPanel>(), selfPath);
+        _panel = new(manager, loggerFactory.CreateLogger<PluginManagerPanel>(), Hide);
         box.AddWidget(_panel.Widget, 1, QFlags.Zero);
     }
 

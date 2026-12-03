@@ -61,43 +61,25 @@ namespace OBSharp.PluginManager.Resources {
         }
         
         /// <summary>
-        ///   查找类似 Name 的本地化字符串。
+        ///   查找类似 Built-in 的本地化字符串。
         /// </summary>
-        public static string ColumnName {
+        public static string BuiltInBadge {
             get {
-                return ResourceManager.GetString("ColumnName", resourceCulture);
+                return ResourceManager.GetString("BuiltInBadge", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   查找类似 Path 的本地化字符串。
+        ///   查找类似 Don&apos;t save 的本地化字符串。
         /// </summary>
-        public static string ColumnPath {
+        public static string DontSaveButton {
             get {
-                return ResourceManager.GetString("ColumnPath", resourceCulture);
+                return ResourceManager.GetString("DontSaveButton", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   查找类似 State 的本地化字符串。
-        /// </summary>
-        public static string ColumnState {
-            get {
-                return ResourceManager.GetString("ColumnState", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 Disable 的本地化字符串。
-        /// </summary>
-        public static string DisableButton {
-            get {
-                return ResourceManager.GetString("DisableButton", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 No managed plugins found. Add a .cil assembly and refresh. 的本地化字符串。
+        ///   查找类似 No managed plugins found. 的本地化字符串。
         /// </summary>
         public static string EmptyList {
             get {
@@ -106,52 +88,7 @@ namespace OBSharp.PluginManager.Resources {
         }
         
         /// <summary>
-        ///   查找类似 Enable 的本地化字符串。
-        /// </summary>
-        public static string EnableButton {
-            get {
-                return ResourceManager.GetString("EnableButton", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 Error:  的本地化字符串。
-        /// </summary>
-        public static string ErrorPrefix {
-            get {
-                return ResourceManager.GetString("ErrorPrefix", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 The plugin reported a failed Load(). 的本地化字符串。
-        /// </summary>
-        public static string FailedWithoutMessage {
-            get {
-                return ResourceManager.GetString("FailedWithoutMessage", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 Select a plugin to see its details. 的本地化字符串。
-        /// </summary>
-        public static string NoSelection {
-            get {
-                return ResourceManager.GetString("NoSelection", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 (not found) 的本地化字符串。
-        /// </summary>
-        public static string PathMissing {
-            get {
-                return ResourceManager.GetString("PathMissing", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 Enable, disable and reload OB# plugins from OBS 的本地化字符串。
+        ///   查找类似 Manage OB# plugins from OBS 的本地化字符串。
         /// </summary>
         public static string PluginDescription {
             get {
@@ -169,92 +106,20 @@ namespace OBSharp.PluginManager.Resources {
         }
         
         /// <summary>
-        ///   查找类似 Refresh 的本地化字符串。
+        ///   查找类似 Save 的本地化字符串。
         /// </summary>
-        public static string RefreshButton {
+        public static string SaveButton {
             get {
-                return ResourceManager.GetString("RefreshButton", resourceCulture);
+                return ResourceManager.GetString("SaveButton", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   查找类似 Reload 的本地化字符串。
+        ///   查找类似 Could not save these plugins: {0} 的本地化字符串。
         /// </summary>
-        public static string ReloadButton {
+        public static string SaveFailedFormat {
             get {
-                return ResourceManager.GetString("ReloadButton", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 Disabled 的本地化字符串。
-        /// </summary>
-        public static string StateDisabled {
-            get {
-                return ResourceManager.GetString("StateDisabled", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 Failed 的本地化字符串。
-        /// </summary>
-        public static string StateFailed {
-            get {
-                return ResourceManager.GetString("StateFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 Loaded 的本地化字符串。
-        /// </summary>
-        public static string StateLoaded {
-            get {
-                return ResourceManager.GetString("StateLoaded", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 Loading 的本地化字符串。
-        /// </summary>
-        public static string StateLoading {
-            get {
-                return ResourceManager.GetString("StateLoading", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 Missing 的本地化字符串。
-        /// </summary>
-        public static string StateMissing {
-            get {
-                return ResourceManager.GetString("StateMissing", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 Not loaded 的本地化字符串。
-        /// </summary>
-        public static string StateNotLoaded {
-            get {
-                return ResourceManager.GetString("StateNotLoaded", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 Unloading 的本地化字符串。
-        /// </summary>
-        public static string StateUnloading {
-            get {
-                return ResourceManager.GetString("StateUnloading", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 {0} plugin(s): {1} loaded, {2} failed, {3} disabled, {4} missing 的本地化字符串。
-        /// </summary>
-        public static string SummaryFormat {
-            get {
-                return ResourceManager.GetString("SummaryFormat", resourceCulture);
+                return ResourceManager.GetString("SaveFailedFormat", resourceCulture);
             }
         }
         

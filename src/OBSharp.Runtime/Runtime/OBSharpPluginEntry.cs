@@ -39,4 +39,9 @@ public sealed record OBSharpPluginEntry
     /// 最近一次失败的错误消息。
     /// </summary>
     public string? Error { get; init; }
+
+    /// <summary>
+    /// 插件是否位于运行时目录，即随 OB# 模块一起分发、界面不提供启停的内置插件。
+    /// </summary>
+    public bool IsBuiltIn { get; init; }
 }

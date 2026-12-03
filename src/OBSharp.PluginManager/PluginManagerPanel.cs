@@ -12,88 +12,69 @@ using OBSharp.Runtime;
 namespace OBSharp.PluginManager;
 
 /// <summary>
-/// 插件管理器的面板内容：插件列表、操作按钮与状态文字。
+/// 插件管理器的面板内容：插件列表与保存、不保存操作。
 /// </summary>
+/// <remarks>
+/// 界面全部使用 Qt / OBS 主题的默认样式，不在这里写任何自定义 QSS。
+/// </remarks>
 [SuppressMessage(
     "Design",
     "CA1001:Types that own disposable fields should be disposable",
     Justification = "Qt 控件由窗口释放。")]
 internal sealed partial class PluginManagerPanel
 {
-    private const int SelectRows = 1;
-    private const int SingleSelection = 1;
+    private static readonly CompositeFormat SaveFailedFormat = CompositeFormat.Parse(Resource.SaveFailedFormat);
+
+    private const int CardGap = 4;
 
     private readonly OBSharpPluginManager _manager;
     private readonly ILogger<PluginManagerPanel> _logger;
-    private readonly string _selfPath;
-    private readonly QBoxLayout _box;
-    private readonly QTableWidget _table;
-    private readonly QWidget _tableView;
-    private readonly UiButton _toggleButton;
-    private readonly UiButton _reloadButton;
-    private readonly UiButton _refreshButton;
-    private readonly UiLabel _summary;
-    private readonly UiLabel _detail;
+    private readonly Action _close;
+    private readonly QBoxLayout _root;
+    private readonly QScrollArea _scroll;
+    private readonly UiButton _saveButton;
+    private readonly UiButton _dontSaveButton;
+    private readonly UiLabel _error;
+    private readonly List<PluginCard> _cards = [];
 
-    private IReadOnlyList<OBSharpPluginEntry> _entries = [];
-    private bool _rebuilding;
+    private bool _detached;
 
-    public PluginManagerPanel(OBSharpPluginManager manager, ILogger<PluginManagerPanel> logger, string selfPath)
+    public PluginManagerPanel(OBSharpPluginManager manager, ILogger<PluginManagerPanel> logger, Action close)
     {
         _manager = manager;
         _logger = logger;
-        _selfPath = selfPath;
+        _close = close;
 
         Widget = new(QWidget.Null, QFlags.Zero, ownsHandle: false);
-        Widget.SetMinimumSize(480, 220);
+        Widget.SetMinimumSize(520, 380);
 
         QVBoxLayout vertical = new(Widget, ownsHandle: false);
-        _box = vertical.As<QBoxLayout>();
+        _root = vertical.As<QBoxLayout>();
+        vertical.As<QLayout>().SetContentsMargins(12, 12, 12, 12);
 
-        _table = new(Widget, ownsHandle: false);
-        _table.SetColumnCount(3);
-        _table.SetHorizontalHeaderItem(0, NewItem(Resource.ColumnName, null));
-        _table.SetHorizontalHeaderItem(1, NewItem(Resource.ColumnState, null));
-        _table.SetHorizontalHeaderItem(2, NewItem(Resource.ColumnPath, null));
+        _scroll = new(Widget, ownsHandle: false);
+        _scroll.SetWidgetResizable(true);
 
-        _tableView = _table.As<QWidget>();
+        _error = new(string.Empty, Widget);
+        _error.SetWordWrap(true);
+        _error.Widget.Hide();
 
-        var tableApi = _table.As<QTableView>();
-        tableApi.SetColumnWidth(0, 200);
-        tableApi.SetColumnWidth(1, 90);
-        tableApi.SetColumnWidth(2, 360);
+        QWidget footer = new(Widget, QFlags.Zero, ownsHandle: false);
+        QHBoxLayout footerRow = new(footer, ownsHandle: false);
+        var footerBox = footerRow.As<QBoxLayout>();
+        footerRow.As<QLayout>().SetContentsMargins(0, 10, 0, 0);
 
-        var itemView = _table.As<QAbstractItemView>();
-        itemView.SetSelectionBehavior(SelectRows);
-        itemView.SetSelectionMode(SingleSelection);
-        itemView.SetAlternatingRowColors(true);
-        itemView.SetEditTriggers(QFlags.Zero);
+        _saveButton = new(Resource.SaveButton, footer, OnSaveClicked);
+        _dontSaveButton = new(Resource.DontSaveButton, footer, OnDontSaveClicked);
 
-        _table.ItemSelectionChanged += OnSelectionChanged;
+        footerBox.AddStretch(1);
+        footerBox.AddWidget(_saveButton.Widget, 0, QFlags.Zero);
+        footerBox.AddWidget(CreateSpacer(footer, 8, 0), 0, QFlags.Zero);
+        footerBox.AddWidget(_dontSaveButton.Widget, 0, QFlags.Zero);
 
-        QWidget buttonBar = new(Widget, QFlags.Zero, ownsHandle: false);
-        QHBoxLayout buttonRow = new(buttonBar, ownsHandle: false);
-        var buttonBox = buttonRow.As<QBoxLayout>();
-
-        _toggleButton = new(Resource.EnableButton, buttonBar, OnToggleClicked);
-        _reloadButton = new(Resource.ReloadButton, buttonBar, OnReloadClicked);
-        _refreshButton = new(Resource.RefreshButton, buttonBar, OnRefreshClicked);
-
-        buttonBox.AddWidget(_toggleButton.Widget, 0, QFlags.Zero);
-        buttonBox.AddWidget(_reloadButton.Widget, 0, QFlags.Zero);
-        buttonBox.AddWidget(_refreshButton.Widget, 0, QFlags.Zero);
-        buttonBox.AddStretch(1);
-
-        _summary = new(Resource.EmptyList, Widget);
-        _detail = new(Resource.NoSelection, Widget);
-        _detail.SetWordWrap(true);
-
-        _box.AddWidget(_tableView, 1, QFlags.Zero);
-        _box.AddWidget(buttonBar, 0, QFlags.Zero);
-        _box.AddWidget(_summary.Widget, 0, QFlags.Zero);
-        _box.AddWidget(_detail.Widget, 0, QFlags.Zero);
-
-        Refresh();
+        _root.AddWidget(_error.Widget, 0, QFlags.Zero);
+        _root.AddWidget(_scroll.As<QWidget>(), 1, QFlags.Zero);
+        _root.AddWidget(footer, 0, QFlags.Zero);
     }
 
     /// <summary>
@@ -102,85 +83,71 @@ internal sealed partial class PluginManagerPanel
     public QWidget Widget { get; }
 
     /// <summary>
-    /// 重新扫描插件并刷新界面。
+    /// 重新从宿主读取插件列表并重建界面。
     /// </summary>
     public void Refresh()
     {
         try
         {
-            _rebuilding = true;
-
-            string? selected = SelectedEntry()?.Name;
-            var entries = _manager.GetPlugins();
-            _entries = entries;
-
-            _table.SetRowCount(0);
-            _table.SetRowCount(entries.Count);
-
-            for (int row = 0; row < entries.Count; row++)
-                PopulateRow(row, entries[row]);
-
-            if (entries.Count > 0)
+            if (_detached)
             {
-                int row = selected is null ? 0 : IndexOfName(entries, selected);
-                _table.SetCurrentCell(row < 0 ? 0 : row, 0);
+                _detached = false;
+                _saveButton.Subscribe();
+                _dontSaveButton.Subscribe();
             }
 
-            int loaded = 0;
-            int failed = 0;
-            int disabled = 0;
-            int missing = 0;
-            foreach (var entry in entries)
+            _cards.Clear();
+            _error.SetText(string.Empty);
+            _error.Widget.Hide();
+
+            var entries = _manager.GetPlugins();
+            QWidget content = new(QWidget.Null, QFlags.Zero, ownsHandle: false);
+            QVBoxLayout contentLayout = new(content, ownsHandle: false);
+            var contentBox = contentLayout.As<QBoxLayout>();
+            contentLayout.As<QLayout>().SetContentsMargins(0, 0, 0, 0);
+
+            if (entries.Count is 0)
             {
-                switch (entry.State)
+                UiLabel empty = new(Resource.EmptyList, content);
+                empty.SetWordWrap(true);
+                contentBox.AddWidget(empty.Widget, 0, QFlags.Zero);
+            }
+            else
+            {
+                for (int i = 0; i < entries.Count; i++)
                 {
-                    case OBSharpPluginStatus.Loaded:
-                        loaded++;
-                        break;
+                    if (i > 0)
+                        contentBox.AddWidget(CreateSpacer(content, 0, CardGap), 0, QFlags.Zero);
 
-                    case OBSharpPluginStatus.Failed:
-                        failed++;
-                        break;
-
-                    case OBSharpPluginStatus.Missing:
-                        missing++;
-                        break;
-
-                    case OBSharpPluginStatus.Disabled:
-                        disabled++;
-                        break;
+                    contentBox.AddWidget(BuildRow(content, entries[i]).As<QWidget>(), 0, QFlags.Zero);
                 }
             }
 
-            _summary.SetText(entries.Count is 0
-                ? Resource.EmptyList
-                : PluginManagerStrings.Summary(entries.Count, loaded, failed, disabled, missing));
+            contentBox.AddStretch(1);
+            _scroll.SetWidget(content);
         }
         catch (Exception ex)
         {
             LogRefreshFailed(ex);
         }
-        finally
-        {
-            _rebuilding = false;
-        }
-
-        UpdateSelection();
     }
 
     /// <summary>
-    /// 隐藏界面并断开信号连接。
+    /// 隐藏界面并断开界面上的信号连接。
     /// </summary>
     public void Detach()
     {
+        if (_detached)
+            return;
+
+        _detached = true;
+
         try
         {
+            _cards.Clear();
+            _saveButton.Unsubscribe();
+            _dontSaveButton.Unsubscribe();
             Widget.Hide();
-
-            _table.ItemSelectionChanged -= OnSelectionChanged;
-            _toggleButton.Unsubscribe();
-            _reloadButton.Unsubscribe();
-            _refreshButton.Unsubscribe();
         }
         catch (Exception ex)
         {
@@ -188,180 +155,141 @@ internal sealed partial class PluginManagerPanel
         }
     }
 
-    private void PopulateRow(int row, OBSharpPluginEntry entry)
+    private static QFrame BuildRow(QWidget parent, OBSharpPluginEntry entry)
     {
-        _table.SetItem(row, 0, NewItem(entry.DisplayName ?? entry.Name, entry.Name));
-        _table.SetItem(row, 1, NewItem(PluginManagerStrings.StateText(entry.State), entry.Error));
-        _table.SetItem(row, 2, NewItem(entry.Path ?? Resource.PathMissing, entry.Description));
-    }
+        QFrame row = new(parent, QFlags.Zero, ownsHandle: false);
+        row.SetFrameShape(6);
 
-    private static QTableWidgetItem NewItem(string? text, string? tooltip)
-    {
-        QTableWidgetItem item = new(text ?? string.Empty, 0, ownsHandle: false);
-        if (!string.IsNullOrEmpty(tooltip))
-            item.SetToolTip(tooltip);
+        QHBoxLayout layout = new(row.As<QWidget>(), ownsHandle: false);
+        var rowBox = layout.As<QBoxLayout>();
+        layout.As<QLayout>().SetContentsMargins(8, 4, 8, 4);
 
-        return item;
-    }
+        QWidget text = new(row.As<QWidget>(), QFlags.Zero, ownsHandle: false);
+        QVBoxLayout textColumn = new(text, ownsHandle: false);
+        var textBox = textColumn.As<QBoxLayout>();
+        textColumn.As<QLayout>().SetContentsMargins(0, 0, 0, 0);
 
-    private static int IndexOfName(IReadOnlyList<OBSharpPluginEntry> entries, string name)
-    {
-        for (int i = 0; i < entries.Count; i++)
+        UiLabel title = new(entry.DisplayName ?? entry.Name, text);
+        title.SetWordWrap(false);
+        textBox.AddWidget(title.Widget, 0, QFlags.Zero);
+
+        string? detail = DetailText(entry);
+        if (!string.IsNullOrEmpty(detail))
         {
-            if (string.Equals(entries[i].Name, name, NameComparison))
-                return i;
+            UiLabel subtitle = new(detail, text);
+            subtitle.SetWordWrap(false);
+            textBox.AddWidget(subtitle.Widget, 0, QFlags.Zero);
         }
 
-        return -1;
-    }
+        rowBox.AddWidget(text, 1, QFlags.Zero);
 
-    private bool IsSelf(string? path) => path is not null && string.Equals(path, _selfPath, PathComparison);
-
-    private OBSharpPluginEntry? SelectedEntry()
-    {
-        int row = _table.CurrentRow;
-        return row >= 0 && row < _entries.Count ? _entries[row] : null;
-    }
-
-    private void OnSelectionChanged(object? sender, EventArgs e) => UpdateSelection();
-
-    private void UpdateSelection()
-    {
-        if (_rebuilding)
-            return;
-
-        var entry = SelectedEntry();
-        bool hasSelection = entry is not null;
-
-        _toggleButton.SetEnabled(hasSelection);
-        _reloadButton.SetEnabled(entry is { Enabled: true, Path: not null });
-        _toggleButton.SetText(entry is { Enabled: true }
-            ? Resource.DisableButton
-            : Resource.EnableButton);
-
-        _detail.SetText(BuildDetails(entry));
-    }
-
-    private static string BuildDetails(OBSharpPluginEntry? entry)
-    {
-        if (entry is null)
-            return Resource.NoSelection;
-
-        StringBuilder text = new();
-        text.Append(entry.DisplayName ?? entry.Name);
-
-        if (!string.IsNullOrEmpty(entry.DisplayName))
+        if (entry.IsBuiltIn)
         {
-            text.Append(" (");
-            text.Append(entry.Name);
-            text.Append(')');
+            UiLabel badge = new(Resource.BuiltInBadge, row.As<QWidget>());
+            rowBox.AddWidget(badge.Widget, 0, QFlags.Zero);
+        }
+        else
+        {
+            QCheckBox toggle = new(row.As<QWidget>(), ownsHandle: false);
+            toggle.As<QAbstractButton>().SetChecked(entry.Enabled);
+            rowBox.AddWidget(toggle.As<QWidget>(), 0, QFlags.Zero);
         }
 
-        text.Append(" — ");
-        text.Append(PluginManagerStrings.StateText(entry.State));
-        text.AppendLine();
-        text.Append(entry.Path ?? Resource.PathMissing);
+        return row;
+    }
+
+    private static string? DetailText(OBSharpPluginEntry entry)
+    {
+        if (entry.DisplayName is null)
+            return null;
 
         if (!string.IsNullOrWhiteSpace(entry.Description))
-        {
-            text.AppendLine();
-            text.Append(entry.Description);
-        }
+            return entry.Description;
 
-        if (!string.IsNullOrWhiteSpace(entry.Error))
-        {
-            text.AppendLine();
-            text.Append(Resource.ErrorPrefix);
-            text.Append(entry.Error);
-        }
-        else if (entry.State is OBSharpPluginStatus.Failed)
-        {
-            text.AppendLine();
-            text.Append(Resource.ErrorPrefix);
-            text.Append(Resource.FailedWithoutMessage);
-        }
-
-        return text.ToString();
+        return string.Equals(entry.Name, entry.DisplayName, StringComparison.Ordinal) ? null : entry.Name;
     }
 
-    private void OnToggleClicked(object? sender, QAbstractButtonClickedEventArgs e)
+    private static QWidget CreateSpacer(QWidget parent, int width, int height)
     {
-        var entry = SelectedEntry();
-        if (entry is null)
-            return;
-
-        bool enabled = !entry.Enabled;
-        string operation = enabled ? Resource.EnableButton : Resource.DisableButton;
-
-        try
-        {
-            LogOperation(operation, entry.Name);
-            _manager.SetEnabled(entry.Name, enabled);
-        }
-        catch (Exception ex)
-        {
-            ReportError(operation, ex);
-        }
-
-        if (!enabled && IsSelf(entry.Path))
-            return;
-
-        Refresh();
+        QWidget spacer = new(parent, QFlags.Zero, ownsHandle: false);
+        spacer.SetFixedSize(width, height);
+        return spacer;
     }
 
-    private void OnReloadClicked(object? sender, QAbstractButtonClickedEventArgs e)
+    private void OnSaveClicked(object? sender, QAbstractButtonClickedEventArgs e)
     {
-        var entry = SelectedEntry();
-        if (entry is null || !entry.Enabled)
+        if (_detached)
             return;
 
-        try
+        List<string> failures = [];
+
+        foreach (var card in _cards)
         {
-            LogOperation(Resource.ReloadButton, entry.Name);
-            _manager.Reload(entry.Name);
-        }
-        catch (Exception ex)
-        {
-            ReportError(Resource.ReloadButton, ex);
+            if (card.Toggle is not { } toggle)
+                continue;
+
+            bool desired = toggle.IsChecked;
+            if (desired == card.InitialEnabled)
+                continue;
+
+            try
+            {
+                if (!_manager.SetEnabled(card.Entry.Name, desired))
+                    failures.Add(card.Entry.Name);
+            }
+            catch (Exception ex)
+            {
+                LogSaveFailed(ex, card.Entry.Name);
+                failures.Add(card.Entry.Name);
+            }
+
+            // 保存过程中如果本插件被卸载，窗口已经 Detach，不能再访问界面。
+            if (_detached)
+                return;
         }
 
-        if (IsSelf(entry.Path))
+        if (failures.Count > 0)
+        {
+            ShowError(string.Format(
+                CultureInfo.CurrentCulture,
+                SaveFailedFormat,
+                string.Join(", ", failures)));
             return;
+        }
 
-        Refresh();
+        _close();
     }
 
-    private void OnRefreshClicked(object? sender, QAbstractButtonClickedEventArgs e) => Refresh();
-
-    private void ReportError(string operation, Exception exception)
+    private void OnDontSaveClicked(object? sender, QAbstractButtonClickedEventArgs e)
     {
-        LogOperationFailed(exception, operation);
-        _detail.SetText(
-            string.Format(CultureInfo.CurrentCulture, "{0}{1}", Resource.ErrorPrefix, exception.Message));
+        if (_detached)
+            return;
+
+        _close();
     }
 
-    private static StringComparison NameComparison => OperatingSystem.IsWindows()
-        ? StringComparison.OrdinalIgnoreCase
-        : StringComparison.Ordinal;
-
-    private static StringComparison PathComparison => NameComparison;
+    private void ShowError(string message)
+    {
+        _error.SetText(message);
+        _error.Widget.Show();
+    }
 
     [LoggerMessage(LogLevel.Warning, "Failed to detach the plugin manager panel")]
     private partial void LogDetachFailed(Exception exception);
 
-    [LoggerMessage(LogLevel.Information, "Plugin manager: {Operation} {PluginName}")]
-    private partial void LogOperation(string operation, string pluginName);
-
-    [LoggerMessage(LogLevel.Error, "Plugin manager operation \"{Operation}\" failed")]
-    private partial void LogOperationFailed(Exception exception, string operation);
+    [LoggerMessage(LogLevel.Error, "Failed to save plugin state for {PluginName}")]
+    private partial void LogSaveFailed(Exception exception, string pluginName);
 
     [LoggerMessage(LogLevel.Error, "Failed to refresh the plugin manager panel")]
     private partial void LogRefreshFailed(Exception exception);
-    
+
+    private sealed record PluginCard(OBSharpPluginEntry Entry, bool InitialEnabled, QAbstractButton? Toggle);
+
     private sealed class UiButton
     {
         private readonly QAbstractButton _button;
         private readonly EventHandler<QAbstractButtonClickedEventArgs> _handler;
+        private bool _subscribed;
 
         public UiButton(string text, QWidget parent, EventHandler<QAbstractButtonClickedEventArgs> handler)
         {
@@ -370,16 +298,28 @@ internal sealed partial class PluginManagerPanel
             QPushButton button = new(text, parent, ownsHandle: false);
             Widget = button.As<QWidget>();
             _button = button.As<QAbstractButton>();
-            _button.Clicked += handler;
+            Subscribe();
         }
 
         public QWidget Widget { get; }
 
-        public void SetText(string text) => _button.SetText(text);
+        public void Subscribe()
+        {
+            if (_subscribed)
+                return;
 
-        public void SetEnabled(bool enabled) => Widget.SetEnabled(enabled);
+            _button.Clicked += _handler;
+            _subscribed = true;
+        }
 
-        public void Unsubscribe() => _button.Clicked -= _handler;
+        public void Unsubscribe()
+        {
+            if (!_subscribed)
+                return;
+
+            _button.Clicked -= _handler;
+            _subscribed = false;
+        }
     }
 
     [SuppressMessage(

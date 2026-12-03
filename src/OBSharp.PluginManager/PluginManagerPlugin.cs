@@ -96,7 +96,7 @@ public sealed partial class PluginManagerPlugin(
     {
         try
         {
-            _window ??= new(manager, loggerFactory, typeof(PluginManagerPlugin).Assembly.Location);
+            _window ??= new(manager, loggerFactory);
 
             _window.Show();
         }
