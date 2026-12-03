@@ -46,7 +46,14 @@ public static partial class OBSModule
 
         builder.Services.AddSingleton<OBSharpPluginRegister>();
         builder.Services.AddSingleton<OBSharpPluginLocator>();
-        builder.Services.AddSingleton<OBSharpPluginManager>();
+        // OBSharpPluginManager 的构造函数是 internal（不对外开放构造），DI 只能通过工厂注册来实例化。
+        builder.Services.AddSingleton(sp => new OBSharpPluginManager(
+            sp.GetRequiredService<OBSharpPluginRegister>(),
+            sp.GetRequiredService<OBSharpPluginLocator>(),
+            sp.GetRequiredService<IOptions<OBSharpHostOptions>>(),
+            sp.GetRequiredService<ILogger<OBSharpPluginManager>>(),
+            sp.GetRequiredService<ILoggerFactory>(),
+            sp));
         builder.Services.AddSingleton<OBSharpHost>();
 
         s_app = builder.Build();
