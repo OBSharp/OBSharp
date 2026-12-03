@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishAot>false</PublishAot>
     <IsAotCompatible>false</IsAotCompatible>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <RootNamespace>OBSharp</RootNamespace>
