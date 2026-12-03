@@ -25,20 +25,20 @@ internal sealed class PluginManagerWindow
 
     public PluginManagerWindow(OBSharpPluginManager manager, ILoggerFactory loggerFactory, string selfPath)
     {
-        var mainWindow = ObsFrontend.GetMainWindow();
-        var parent = mainWindow is 0 ? QWidget.Null : QtCompat.WidgetView(mainWindow);
+        nint mainWindow = ObsFrontend.GetMainWindow();
+        var parent = mainWindow is 0 ? QWidget.Null : new QWidget(mainWindow, ownsHandle: false);
 
-        _dialog = new QDialog(parent, QtCompat.NoFlags, ownsHandle: false);
+        _dialog = new(parent, QFlags.Null, ownsHandle: false);
         _dialog.SetModal(false);
-        _dialogWidget = QtCompat.WidgetView(_dialog.DangerousGetHandle());
+        _dialogWidget = _dialog.As<QWidget>();
         _dialogWidget.SetWindowTitle(Resource.WindowTitle);
         _dialogWidget.Resize(560, 420);
 
-        var layout = new QVBoxLayout(_dialogWidget, ownsHandle: false);
-        var box = QtCompat.BoxView(layout.DangerousGetHandle());
+        QVBoxLayout layout = new(_dialogWidget, ownsHandle: false);
+        var box = layout.As<QBoxLayout>();
 
-        _panel = new PluginManagerPanel(manager, loggerFactory.CreateLogger<PluginManagerPanel>(), selfPath);
-        box.AddWidget(_panel.Widget, 1, QtCompat.NoFlags);
+        _panel = new(manager, loggerFactory.CreateLogger<PluginManagerPanel>(), selfPath);
+        box.AddWidget(_panel.Widget, 1, QFlags.Null);
     }
 
     /// <summary>

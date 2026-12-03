@@ -44,54 +44,54 @@ internal sealed partial class PluginManagerPanel
         _logger = logger;
         _selfPath = selfPath;
 
-        Widget = new QWidget(QWidget.Null, QtCompat.NoFlags, ownsHandle: false);
+        Widget = new(QWidget.Null, QFlags.Null, ownsHandle: false);
         Widget.SetMinimumSize(480, 220);
 
-        var vertical = new QVBoxLayout(Widget, ownsHandle: false);
-        _box = QtCompat.BoxView(vertical.DangerousGetHandle());
+        QVBoxLayout vertical = new(Widget, ownsHandle: false);
+        _box = vertical.As<QBoxLayout>();
 
-        _table = new QTableWidget(Widget, ownsHandle: false);
+        _table = new(Widget, ownsHandle: false);
         _table.SetColumnCount(3);
         _table.SetHorizontalHeaderItem(0, NewItem(Resource.ColumnName, null));
         _table.SetHorizontalHeaderItem(1, NewItem(Resource.ColumnState, null));
         _table.SetHorizontalHeaderItem(2, NewItem(Resource.ColumnPath, null));
 
-        _tableView = QtCompat.WidgetView(_table.DangerousGetHandle());
+        _tableView = _table.As<QWidget>();
 
-        var tableApi = QtCompat.TableViewOf(_table.DangerousGetHandle());
+        var tableApi = _table.As<QTableView>();
         tableApi.SetColumnWidth(0, 200);
         tableApi.SetColumnWidth(1, 90);
         tableApi.SetColumnWidth(2, 360);
 
-        var itemView = QtCompat.ItemView(_table.DangerousGetHandle());
+        var itemView = _table.As<QAbstractItemView>();
         itemView.SetSelectionBehavior(SelectRows);
         itemView.SetSelectionMode(SingleSelection);
         itemView.SetAlternatingRowColors(true);
-        itemView.SetEditTriggers(QtCompat.NoFlags);
+        itemView.SetEditTriggers(QFlags.Null);
 
         _table.ItemSelectionChanged += OnSelectionChanged;
 
-        var buttonBar = new QWidget(Widget, QtCompat.NoFlags, ownsHandle: false);
-        var buttonRow = new QHBoxLayout(buttonBar, ownsHandle: false);
-        var buttonBox = QtCompat.BoxView(buttonRow.DangerousGetHandle());
+        QWidget buttonBar = new(Widget, QFlags.Null, ownsHandle: false);
+        QHBoxLayout buttonRow = new(buttonBar, ownsHandle: false);
+        var buttonBox = buttonRow.As<QBoxLayout>();
 
-        _toggleButton = new UiButton(Resource.EnableButton, buttonBar, OnToggleClicked);
-        _reloadButton = new UiButton(Resource.ReloadButton, buttonBar, OnReloadClicked);
-        _refreshButton = new UiButton(Resource.RefreshButton, buttonBar, OnRefreshClicked);
+        _toggleButton = new(Resource.EnableButton, buttonBar, OnToggleClicked);
+        _reloadButton = new(Resource.ReloadButton, buttonBar, OnReloadClicked);
+        _refreshButton = new(Resource.RefreshButton, buttonBar, OnRefreshClicked);
 
-        buttonBox.AddWidget(_toggleButton.Widget, 0, QtCompat.NoFlags);
-        buttonBox.AddWidget(_reloadButton.Widget, 0, QtCompat.NoFlags);
-        buttonBox.AddWidget(_refreshButton.Widget, 0, QtCompat.NoFlags);
+        buttonBox.AddWidget(_toggleButton.Widget, 0, QFlags.Null);
+        buttonBox.AddWidget(_reloadButton.Widget, 0, QFlags.Null);
+        buttonBox.AddWidget(_refreshButton.Widget, 0, QFlags.Null);
         buttonBox.AddStretch(1);
 
-        _summary = new UiLabel(Resource.EmptyList, Widget);
-        _detail = new UiLabel(Resource.NoSelection, Widget);
+        _summary = new(Resource.EmptyList, Widget);
+        _detail = new(Resource.NoSelection, Widget);
         _detail.SetWordWrap(true);
 
-        _box.AddWidget(_tableView, 1, QtCompat.NoFlags);
-        _box.AddWidget(buttonBar, 0, QtCompat.NoFlags);
-        _box.AddWidget(_summary.Widget, 0, QtCompat.NoFlags);
-        _box.AddWidget(_detail.Widget, 0, QtCompat.NoFlags);
+        _box.AddWidget(_tableView, 1, QFlags.Null);
+        _box.AddWidget(buttonBar, 0, QFlags.Null);
+        _box.AddWidget(_summary.Widget, 0, QFlags.Null);
+        _box.AddWidget(_detail.Widget, 0, QFlags.Null);
 
         Refresh();
     }
@@ -110,26 +110,26 @@ internal sealed partial class PluginManagerPanel
         {
             _rebuilding = true;
 
-            var selected = SelectedEntry()?.Name;
+            string? selected = SelectedEntry()?.Name;
             var entries = _manager.GetPlugins();
             _entries = entries;
 
             _table.SetRowCount(0);
             _table.SetRowCount(entries.Count);
 
-            for (var row = 0; row < entries.Count; row++)
+            for (int row = 0; row < entries.Count; row++)
                 PopulateRow(row, entries[row]);
 
             if (entries.Count > 0)
             {
-                var row = selected is null ? 0 : IndexOfName(entries, selected);
+                int row = selected is null ? 0 : IndexOfName(entries, selected);
                 _table.SetCurrentCell(row < 0 ? 0 : row, 0);
             }
 
-            var loaded = 0;
-            var failed = 0;
-            var disabled = 0;
-            var missing = 0;
+            int loaded = 0;
+            int failed = 0;
+            int disabled = 0;
+            int missing = 0;
             foreach (var entry in entries)
             {
                 switch (entry.State)
@@ -197,7 +197,7 @@ internal sealed partial class PluginManagerPanel
 
     private static QTableWidgetItem NewItem(string? text, string? tooltip)
     {
-        var item = new QTableWidgetItem(text ?? string.Empty, 0, ownsHandle: false);
+        QTableWidgetItem item = new(text ?? string.Empty, 0, ownsHandle: false);
         if (!string.IsNullOrEmpty(tooltip))
             item.SetToolTip(tooltip);
 
@@ -206,7 +206,7 @@ internal sealed partial class PluginManagerPanel
 
     private static int IndexOfName(IReadOnlyList<OBSharpPluginEntry> entries, string name)
     {
-        for (var i = 0; i < entries.Count; i++)
+        for (int i = 0; i < entries.Count; i++)
         {
             if (string.Equals(entries[i].Name, name, NameComparison))
                 return i;
@@ -219,7 +219,7 @@ internal sealed partial class PluginManagerPanel
 
     private OBSharpPluginEntry? SelectedEntry()
     {
-        var row = _table.CurrentRow;
+        int row = _table.CurrentRow;
         return row >= 0 && row < _entries.Count ? _entries[row] : null;
     }
 
@@ -231,7 +231,7 @@ internal sealed partial class PluginManagerPanel
             return;
 
         var entry = SelectedEntry();
-        var hasSelection = entry is not null;
+        bool hasSelection = entry is not null;
 
         _toggleButton.SetEnabled(hasSelection);
         _reloadButton.SetEnabled(entry is { Enabled: true, Path: not null });
@@ -247,7 +247,7 @@ internal sealed partial class PluginManagerPanel
         if (entry is null)
             return Resource.NoSelection;
 
-        var text = new StringBuilder();
+        StringBuilder text = new();
         text.Append(entry.DisplayName ?? entry.Name);
 
         if (!string.IsNullOrEmpty(entry.DisplayName))
@@ -290,8 +290,8 @@ internal sealed partial class PluginManagerPanel
         if (entry is null)
             return;
 
-        var enabled = !entry.Enabled;
-        var operation = enabled ? Resource.EnableButton : Resource.DisableButton;
+        bool enabled = !entry.Enabled;
+        string operation = enabled ? Resource.EnableButton : Resource.DisableButton;
 
         try
         {
@@ -357,7 +357,7 @@ internal sealed partial class PluginManagerPanel
 
     [LoggerMessage(LogLevel.Error, "Failed to refresh the plugin manager panel")]
     private partial void LogRefreshFailed(Exception exception);
-
+    
     private sealed class UiButton
     {
         private readonly QAbstractButton _button;
@@ -367,9 +367,9 @@ internal sealed partial class PluginManagerPanel
         {
             _handler = handler;
 
-            var button = new QPushButton(text, parent, ownsHandle: false);
-            Widget = QtCompat.WidgetView(button.DangerousGetHandle());
-            _button = QtCompat.ButtonView(button.DangerousGetHandle());
+            QPushButton button = new(text, parent, ownsHandle: false);
+            Widget = button.As<QWidget>();
+            _button = button.As<QAbstractButton>();
             _button.Clicked += handler;
         }
 
@@ -392,8 +392,8 @@ internal sealed partial class PluginManagerPanel
 
         public UiLabel(string text, QWidget parent)
         {
-            _label = new QLabel(text, parent, QtCompat.NoFlags, ownsHandle: false);
-            Widget = QtCompat.WidgetView(_label.DangerousGetHandle());
+            _label = new(text, parent, QFlags.Null, ownsHandle: false);
+            Widget = _label.As<QWidget>();
         }
 
         public QWidget Widget { get; }

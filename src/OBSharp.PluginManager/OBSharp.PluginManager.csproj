@@ -34,7 +34,6 @@
       <LastGenOutput>Resource.Designer.cs</LastGenOutput>
     </EmbeddedResource>
   </ItemGroup>
-  
 
   <!-- 宿主的数据目录属于宿主，插件发布时不复制。 -->
   <Target Name="OBSharpExcludeHostDataFromPublish" AfterTargets="ComputeResolvedFilesToPublishList" BeforeTargets="CopyFilesToPublishDirectory">

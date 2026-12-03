@@ -47,7 +47,7 @@ public sealed partial class PluginManagerPlugin(
             if (_menuAction is not null)
                 return;
 
-            var handle = ObsFrontend.AddToolsMenuQaction(Resource.PluginName);
+            nint handle = ObsFrontend.AddToolsMenuQaction(Resource.PluginName);
             if (handle is 0)
             {
                 LogMenuRegisterFailed();
@@ -55,7 +55,7 @@ public sealed partial class PluginManagerPlugin(
             }
 
             _menuHandler = OnMenuTriggered;
-            _menuAction = new QAction(handle, ownsHandle: false);
+            _menuAction = new(handle, ownsHandle: false);
             _menuAction.Triggered += _menuHandler;
             LogMenuRegistered();
         }
@@ -86,17 +86,13 @@ public sealed partial class PluginManagerPlugin(
         {
             LogUnloadFailed(ex);
         }
-        finally
-        {
-            QtCompat.ReleaseNoFlags();
-        }
     }
 
     private void OnMenuTriggered(object? sender, QActionTriggeredEventArgs e)
     {
         try
         {
-            _window ??= new PluginManagerWindow(manager, loggerFactory, typeof(PluginManagerPlugin).Assembly.Location);
+            _window ??= new(manager, loggerFactory, typeof(PluginManagerPlugin).Assembly.Location);
 
             _window.Show();
         }
