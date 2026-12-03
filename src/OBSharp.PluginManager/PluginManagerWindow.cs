@@ -28,7 +28,7 @@ internal sealed class PluginManagerWindow
         nint mainWindow = ObsFrontend.GetMainWindow();
         var parent = mainWindow is 0 ? QWidget.Null : new QWidget(mainWindow, ownsHandle: false);
 
-        _dialog = new(parent, QFlags.Null, ownsHandle: false);
+        _dialog = new(parent, QFlags.Zero, ownsHandle: false);
         _dialog.SetModal(false);
         _dialogWidget = _dialog.As<QWidget>();
         _dialogWidget.SetWindowTitle(Resource.WindowTitle);
@@ -38,7 +38,7 @@ internal sealed class PluginManagerWindow
         var box = layout.As<QBoxLayout>();
 
         _panel = new(manager, loggerFactory.CreateLogger<PluginManagerPanel>(), selfPath);
-        box.AddWidget(_panel.Widget, 1, QFlags.Null);
+        box.AddWidget(_panel.Widget, 1, QFlags.Zero);
     }
 
     /// <summary>

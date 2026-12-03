@@ -86,6 +86,10 @@ public sealed partial class PluginManagerPlugin(
         {
             LogUnloadFailed(ex);
         }
+        finally
+        {
+            QFlagsExtensions.Release();
+        }
     }
 
     private void OnMenuTriggered(object? sender, QActionTriggeredEventArgs e)

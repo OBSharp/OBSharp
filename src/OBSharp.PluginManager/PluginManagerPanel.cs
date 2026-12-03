@@ -44,7 +44,7 @@ internal sealed partial class PluginManagerPanel
         _logger = logger;
         _selfPath = selfPath;
 
-        Widget = new(QWidget.Null, QFlags.Null, ownsHandle: false);
+        Widget = new(QWidget.Null, QFlags.Zero, ownsHandle: false);
         Widget.SetMinimumSize(480, 220);
 
         QVBoxLayout vertical = new(Widget, ownsHandle: false);
@@ -67,11 +67,11 @@ internal sealed partial class PluginManagerPanel
         itemView.SetSelectionBehavior(SelectRows);
         itemView.SetSelectionMode(SingleSelection);
         itemView.SetAlternatingRowColors(true);
-        itemView.SetEditTriggers(QFlags.Null);
+        itemView.SetEditTriggers(QFlags.Zero);
 
         _table.ItemSelectionChanged += OnSelectionChanged;
 
-        QWidget buttonBar = new(Widget, QFlags.Null, ownsHandle: false);
+        QWidget buttonBar = new(Widget, QFlags.Zero, ownsHandle: false);
         QHBoxLayout buttonRow = new(buttonBar, ownsHandle: false);
         var buttonBox = buttonRow.As<QBoxLayout>();
 
@@ -79,19 +79,19 @@ internal sealed partial class PluginManagerPanel
         _reloadButton = new(Resource.ReloadButton, buttonBar, OnReloadClicked);
         _refreshButton = new(Resource.RefreshButton, buttonBar, OnRefreshClicked);
 
-        buttonBox.AddWidget(_toggleButton.Widget, 0, QFlags.Null);
-        buttonBox.AddWidget(_reloadButton.Widget, 0, QFlags.Null);
-        buttonBox.AddWidget(_refreshButton.Widget, 0, QFlags.Null);
+        buttonBox.AddWidget(_toggleButton.Widget, 0, QFlags.Zero);
+        buttonBox.AddWidget(_reloadButton.Widget, 0, QFlags.Zero);
+        buttonBox.AddWidget(_refreshButton.Widget, 0, QFlags.Zero);
         buttonBox.AddStretch(1);
 
         _summary = new(Resource.EmptyList, Widget);
         _detail = new(Resource.NoSelection, Widget);
         _detail.SetWordWrap(true);
 
-        _box.AddWidget(_tableView, 1, QFlags.Null);
-        _box.AddWidget(buttonBar, 0, QFlags.Null);
-        _box.AddWidget(_summary.Widget, 0, QFlags.Null);
-        _box.AddWidget(_detail.Widget, 0, QFlags.Null);
+        _box.AddWidget(_tableView, 1, QFlags.Zero);
+        _box.AddWidget(buttonBar, 0, QFlags.Zero);
+        _box.AddWidget(_summary.Widget, 0, QFlags.Zero);
+        _box.AddWidget(_detail.Widget, 0, QFlags.Zero);
 
         Refresh();
     }
@@ -392,7 +392,7 @@ internal sealed partial class PluginManagerPanel
 
         public UiLabel(string text, QWidget parent)
         {
-            _label = new(text, parent, QFlags.Null, ownsHandle: false);
+            _label = new(text, parent, QFlags.Zero, ownsHandle: false);
             Widget = _label.As<QWidget>();
         }
 
