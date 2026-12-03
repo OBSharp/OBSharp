@@ -2,21 +2,41 @@
 
   <PropertyGroup>
     <RootNamespace>OBSharp</RootNamespace>
+
+    <!-- 包里只提供引用程序集：插件编译只需要 API 面，实现程序集由宿主提供。
+         IncludeBuildOutput=false 关掉默认的实现程序集打包；包内只有引用程序集，不需要符号包。 -->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
+    <IncludeSymbols>false</IncludeSymbols>
+
+    <!-- NU5131：NuGet 认为「包里有 ref/ 引用程序集，就必须有对应的 lib/ 实现程序集」。
+         本包刻意只有引用程序集（实现程序集在宿主体内），该警告是误报，这里显式关闭。 -->
+    <NoWarn>$(NoWarn);NU5131</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="OBSharp.Runtime" />
   </ItemGroup>
-  
+
   <ItemGroup>
     <None Include="build\**\*" Pack="true" PackagePath="build\" />
     <None Include="build\**\*" Pack="true" PackagePath="buildMultiTargeting\" />
   </ItemGroup>
-  
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="OBSharp.Interop.OBS" />
     <PackageReference Include="OBSharp.Interop.Qt" />
   </ItemGroup>
+
+  <!-- 引用程序集在构建后才存在于 obj 里，因此在 _GetPackageFiles 之前才登记，避免在干净环境
+       （obj 尚未生成）评估项目时把不存在的文件加成 Pack 项。
+       放进 ref/ 而不是 lib/：消费者只把它当编译期引用，运行时程序集由宿主提供。 -->
+  <Target Name="_IncludeReferenceAssemblyInPackage" BeforeTargets="_GetPackageFiles">
+    <ItemGroup>
+      <None Include="$(IntermediateOutputPath)ref/$(TargetFileName)" Pack="true" PackagePath="ref/$(TargetFramework)/" />
+      <None Include="$(IntermediateOutputPath)$(AssemblyName).xml" Pack="true" PackagePath="lib/$(TargetFramework)/" />
+    </ItemGroup>
+  </Target>
 
 </Project>

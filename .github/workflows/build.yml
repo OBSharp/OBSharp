@@ -86,7 +86,7 @@ jobs:
         run: dotnet build src/OBSharp.Sdk --graph --artifacts-path artifacts --configuration Release --no-restore
 
       - name: 打包 OBSharp.Sdk
-        run: dotnet pack src/OBSharp.Sdk --graph --artifacts-path artifacts --configuration Release --no-restore --no-build --include-symbols --include-source
+        run: dotnet pack src/OBSharp.Sdk --graph --artifacts-path artifacts --configuration Release --no-restore --no-build
 
       - name: 上传 NuGet 包
         uses: actions/upload-artifact@v7
