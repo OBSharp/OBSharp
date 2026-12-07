@@ -1,19 +1,16 @@
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace OBSharp.Runtime;
 
 /// <summary>
 /// 托管插件列表（ <c>plugins.ini</c>）： <c>插件名 = true|false</c>。
 /// </summary>
-internal sealed partial class OBSharpPluginRegister(
-    IOptions<OBSharpHostOptions> options,
-    ILogger<OBSharpPluginRegister> logger)
+internal sealed partial class OBSharpPluginRegister(IHostEnvironment environment, ILogger<OBSharpPluginRegister> logger)
 {
     private const string ListFileName = "plugins.ini";
     private const string ListHeader = "; OB# 插件列表：<插件名> = <true|false>，由 OB# 维护，写回时手写的注释会被覆盖。";
 
-    private readonly string _listPath = Path.Combine(options.Value.DataPath, ListFileName);
     private readonly Dictionary<string, bool> _plugins = [with(NameComparison)];
 
     public IReadOnlyDictionary<string, bool> Plugins => _plugins;
@@ -23,7 +20,7 @@ internal sealed partial class OBSharpPluginRegister(
     /// </summary>
     public static string NormalizeName(string name)
     {
-        var trimmed = name.Trim();
+        string trimmed = name.Trim();
         return trimmed.EndsWith(OBSharpPluginLocator.Extension, StringComparison.OrdinalIgnoreCase)
             ? trimmed[..^OBSharpPluginLocator.Extension.Length]
             : trimmed;
@@ -34,9 +31,9 @@ internal sealed partial class OBSharpPluginRegister(
     /// </summary>
     public void Set(string name, bool enabled)
     {
-        var normalized = NormalizeName(name);
+        string normalized = NormalizeName(name);
 
-        if (_plugins.TryGetValue(normalized, out var current) && current == enabled)
+        if (_plugins.TryGetValue(normalized, out bool current) && current == enabled)
             return;
 
         LogRegisterSet(normalized, enabled);
@@ -54,18 +51,20 @@ internal sealed partial class OBSharpPluginRegister(
     /// </summary>
     public void Load()
     {
-        LogRegisterPath(_listPath);
+        var file = environment.ContentRootFileProvider.GetFileInfo(ListFileName);
+        LogRegisterPath(file.PhysicalPath);
 
-        if (!File.Exists(_listPath))
+        if (!file.Exists)
         {
-            LogRegisterListMissing(_listPath);
+            LogRegisterListMissing(file.PhysicalPath);
             return;
         }
 
-        using var reader = File.OpenText(_listPath);
-        var lineNumber = 0;
-        var parsed = 0;
-        var skipped = 0;
+        using var fs = file.CreateReadStream();
+        using StreamReader reader = new(fs);
+        int lineNumber = 0;
+        int parsed = 0;
+        int skipped = 0;
         while (reader.ReadLine() is string raw)
         {
             lineNumber++;
@@ -87,7 +86,7 @@ internal sealed partial class OBSharpPluginRegister(
                 continue;
             }
 
-            var name = NormalizeName(line[..separator].ToString());
+            string name = NormalizeName(line[..separator].ToString());
             var status = line[(separator + 1)..].Trim();
             if (name.Length is 0)
             {
@@ -96,13 +95,13 @@ internal sealed partial class OBSharpPluginRegister(
                 continue;
             }
 
-            var enabled = bool.TryParse(status, out bool value) && value;
+            bool enabled = bool.TryParse(status, out bool value) && value;
             _plugins[name] = enabled;
             parsed++;
             LogRegisterEntry(lineNumber, name, enabled);
         }
 
-        LogRegisterLoaded(_listPath, parsed, skipped);
+        LogRegisterLoaded(file.PhysicalPath, parsed, skipped);
     }
 
     /// <summary>
@@ -110,9 +109,10 @@ internal sealed partial class OBSharpPluginRegister(
     /// </summary>
     public void Save()
     {
-        LogRegisterSaving(_listPath, _plugins.Count);
+        string listPath = Path.Combine(environment.ContentRootPath, ListFileName);
+        LogRegisterSaving(listPath, _plugins.Count);
 
-        using var writer = File.CreateText(_listPath);
+        using var writer = File.CreateText(listPath);
         writer.WriteLine(ListHeader);
         writer.WriteLine();
         foreach (var pair in _plugins.OrderBy(static i => i.Key, NameComparison))
@@ -124,13 +124,13 @@ internal sealed partial class OBSharpPluginRegister(
         : StringComparer.Ordinal;
 
     [LoggerMessage(LogLevel.Debug, "Plugin list file: {ListPath}")]
-    private partial void LogRegisterPath(string listPath);
+    private partial void LogRegisterPath(string? listPath);
 
     [LoggerMessage(LogLevel.Debug, "Plugin list file does not exist yet: {ListPath}")]
-    private partial void LogRegisterListMissing(string listPath);
+    private partial void LogRegisterListMissing(string? listPath);
 
     [LoggerMessage(LogLevel.Debug, "Plugin list loaded from {ListPath}: {Parsed} entries, {Skipped} skipped")]
-    private partial void LogRegisterLoaded(string listPath, int parsed, int skipped);
+    private partial void LogRegisterLoaded(string? listPath, int parsed, int skipped);
 
     [LoggerMessage(LogLevel.Warning, "Skipped plugin list line {LineNumber}: {Reason}")]
     private partial void LogRegisterLineSkipped(int lineNumber, string reason);
@@ -142,5 +142,5 @@ internal sealed partial class OBSharpPluginRegister(
     private partial void LogRegisterSet(string pluginName, bool enabled);
 
     [LoggerMessage(LogLevel.Debug, "Writing plugin list to {ListPath} ({Count} entries)")]
-    private partial void LogRegisterSaving(string listPath, int count);
+    private partial void LogRegisterSaving(string? listPath, int count);
 }

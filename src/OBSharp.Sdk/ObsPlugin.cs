@@ -54,7 +54,7 @@ public abstract class ObsPlugin(ObsPluginInfo info)
     /// <param name="name">应用名称；省略时使用 <see cref="Name"/>。</param>
     /// <param name="contentRootPath">内容根目录；省略时使用 <see cref="PluginFolder"/>。</param>
     /// <returns>配置完成的 Host 应用构建器。</returns>
-    protected virtual IHostApplicationBuilder CreateBuilder(string? name = null, string? contentRootPath = null)
+    protected virtual HostApplicationBuilder CreateBuilder(string? name = null, string? contentRootPath = null)
     {
         name ??= Name;
         contentRootPath ??= PluginFolder;

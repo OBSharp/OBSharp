@@ -142,10 +142,7 @@ public static unsafe class EntryPoints
     }
 
     [UnmanagedCallersOnly(EntryPoint = "obs_module_ver", CallConvs = new[] { typeof(CallConvCdecl) })]
-    public static uint GetVersion()
-    {
-        return LIBOBS_API_VER;
-    }
+    public static uint GetVersion() => LIBOBS_API_VER;
 
     [UnmanagedCallersOnly(EntryPoint = "obs_module_name", CallConvs = new[] { typeof(CallConvCdecl) })]
     public static byte* Name()

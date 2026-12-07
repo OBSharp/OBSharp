@@ -1,38 +1,18 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace OBSharp.Runtime;
 
 /// <summary>
 /// 插件运行时，同时是插件管理界面使用的公共 API。
 /// </summary>
-public sealed partial class OBSharpPluginManager
+internal sealed partial class OBSharpPluginManager(
+    OBSharpPluginRegister register,
+    ILogger<OBSharpPluginManager> logger,
+    ILoggerFactory loggerFactory,
+    IServiceProvider serviceProvider)
 {
-    private readonly OBSharpPluginRegister _register;
-    private readonly OBSharpPluginLocator _locator;
-    private readonly IOptions<OBSharpHostOptions> _options;
-    private readonly ILogger<OBSharpPluginManager> _logger;
-    private readonly ILoggerFactory _loggerFactory;
-    private readonly IServiceProvider _serviceProvider;
-
     private readonly Lock _lock = new();
-
-    internal OBSharpPluginManager(
-        OBSharpPluginRegister register,
-        OBSharpPluginLocator locator,
-        IOptions<OBSharpHostOptions> options,
-        ILogger<OBSharpPluginManager> logger,
-        ILoggerFactory loggerFactory,
-        IServiceProvider serviceProvider)
-    {
-        _register = register;
-        _locator = locator;
-        _options = options;
-        _logger = logger;
-        _loggerFactory = loggerFactory;
-        _serviceProvider = serviceProvider;
-    }
 
     /// <summary>
     /// 初始加载是否已经完成；完成后新加载的插件会立即收到 <c>PostLoad()</c>。
@@ -55,14 +35,14 @@ public sealed partial class OBSharpPluginManager
 
         var entries = new List<OBSharpPluginEntry>();
 
-        foreach (var location in _locator.Discover())
+        foreach (var location in OBSharpPluginLocator.Discover())
         {
-            var enabled = _register.TryGetValue(location.Name, out var value) && value;
+            bool enabled = register.TryGetValue(location.Name, out bool value) && value;
             entries.Add(CreateEntry(location.Name, location.Path, enabled, tracked.GetValueOrDefault(location.Name)));
         }
 
         var seen = new HashSet<string>(entries.Select(static i => i.Name), NameComparison);
-        foreach (var pair in _register.Plugins)
+        foreach (var pair in register.Plugins)
         {
             if (seen.Contains(pair.Key))
                 continue;
@@ -72,7 +52,7 @@ public sealed partial class OBSharpPluginManager
 
         entries.Sort(static (a, b) =>
         {
-            var result = StringComparer.CurrentCultureIgnoreCase.Compare(a.Name, b.Name);
+            int result = StringComparer.CurrentCultureIgnoreCase.Compare(a.Name, b.Name);
             return result is 0 ? StringComparer.Ordinal.Compare(a.Name, b.Name) : result;
         });
 
@@ -85,7 +65,7 @@ public sealed partial class OBSharpPluginManager
     /// <returns>操作完成后插件处于期望的状态时返回 <see langword="true"/>。</returns>
     public bool SetEnabled(string name, bool enabled)
     {
-        var normalized = OBSharpPluginRegister.NormalizeName(name);
+        string normalized = OBSharpPluginRegister.NormalizeName(name);
 
         try
         {
@@ -101,13 +81,13 @@ public sealed partial class OBSharpPluginManager
                         Plugins.Remove(tracked);
                 }
 
-                _register.Set(normalized, false);
+                register.Set(normalized, false);
                 return true;
             }
 
-            _register.Set(normalized, true);
+            register.Set(normalized, true);
 
-            if (_locator.Resolve(normalized) is not { } location)
+            if (OBSharpPluginLocator.Resolve(normalized) is not { } location)
             {
                 LogResolveFailed(normalized);
                 return false;
@@ -143,17 +123,17 @@ public sealed partial class OBSharpPluginManager
     /// <returns>加载成功时返回 <see langword="true"/>；未启用或找不到程序集时返回 <see langword="false"/>。</returns>
     public bool Reload(string name)
     {
-        var normalized = OBSharpPluginRegister.NormalizeName(name);
+        string normalized = OBSharpPluginRegister.NormalizeName(name);
 
         try
         {
-            if (!_register.TryGetValue(normalized, out var enabled) || !enabled)
+            if (!register.TryGetValue(normalized, out bool enabled) || !enabled)
             {
                 LogReloadNotEnabled(normalized);
                 return false;
             }
 
-            if (_locator.Resolve(normalized) is not { } location)
+            if (OBSharpPluginLocator.Resolve(normalized) is not { } location)
             {
                 LogResolveFailed(normalized);
                 return false;
@@ -185,18 +165,18 @@ public sealed partial class OBSharpPluginManager
         var pending = new List<OBSharpPluginInfo>();
         var missing = new List<string>();
 
-        foreach (var pair in _register.Plugins)
+        foreach (var pair in register.Plugins)
         {
             if (!pair.Value || Find(pair.Key) is not null)
                 continue;
 
-            if (_locator.Resolve(pair.Key) is { } location)
+            if (OBSharpPluginLocator.Resolve(pair.Key) is { } location)
                 pending.Add(new OBSharpPluginInfo(pair.Key, location.Path));
             else
                 missing.Add(pair.Key);
         }
 
-        foreach (var name in missing)
+        foreach (string name in missing)
             LogResolveFailed(name);
 
         lock (_lock)
@@ -207,8 +187,8 @@ public sealed partial class OBSharpPluginManager
 
         LogLoadAllStarting(pending.Count + missing.Count);
 
-        var loaded = 0;
-        var failed = 0;
+        int loaded = 0;
+        int failed = 0;
 
         foreach (var info in pending)
         {
@@ -245,9 +225,9 @@ public sealed partial class OBSharpPluginManager
 
         LogInvokeAllStarting(snapshot.Count);
 
-        var invoked = 0;
-        var skipped = 0;
-        var failed = 0;
+        int invoked = 0;
+        int skipped = 0;
+        int failed = 0;
 
         foreach (var plugin in snapshot)
         {
@@ -301,12 +281,12 @@ public sealed partial class OBSharpPluginManager
             or OBSharpPluginStatus.Loading)
         {
             Unload(pluginInfo);
-            if (pluginInfo.Status is not OBSharpPluginStatus.NotLoaded)
+            if (pluginInfo.Status is not OBSharpPluginStatus.Disabled)
                 return false;
         }
         else
         {
-            pluginInfo.Status = OBSharpPluginStatus.NotLoaded;
+            pluginInfo.Status = OBSharpPluginStatus.Disabled;
         }
 
         pluginInfo.Exception = null;
@@ -337,7 +317,9 @@ public sealed partial class OBSharpPluginManager
         {
             LogLoadStarting(pluginInfo.Path);
 
-            var pluginFolder = Path.GetFullPath(Path.GetDirectoryName(pluginInfo.Path) ?? _options.Value.DataPath);
+            string? pluginFolder = Path.GetDirectoryName(pluginInfo.Path)
+                ?? throw new InvalidOperationException("Cannot determine plugin folder.");
+            pluginFolder = Path.GetFullPath(pluginFolder);
             LogPluginFolder(pluginFolder);
 
             if (!File.Exists(pluginInfo.Path))
@@ -349,7 +331,7 @@ public sealed partial class OBSharpPluginManager
 
             pluginInfo.Status = OBSharpPluginStatus.Loading;
             LogLoadCreatingContext(pluginInfo.Path);
-            pluginInfo.LoadContext = new(pluginInfo.Path, _loggerFactory.CreateLogger<OBSharpPluginLoadContext>());
+            pluginInfo.LoadContext = new(pluginInfo.Path, loggerFactory.CreateLogger<OBSharpPluginLoadContext>());
 
             LogLoadLoadingAssembly(pluginInfo.Path);
             var asm = pluginInfo.LoadContext.LoadFromAssemblyPath(pluginInfo.Path);
@@ -369,7 +351,7 @@ public sealed partial class OBSharpPluginManager
             LogLoadTypeFound(type.FullName ?? type.Name);
 
             LogLoadCreatingInstance(type.FullName ?? type.Name);
-            if (ActivatorUtilities.CreateInstance(_serviceProvider, type, new ObsPluginInfo(pluginFolder)) is not ObsPlugin plugin)
+            if (ActivatorUtilities.CreateInstance(serviceProvider, type, new ObsPluginInfo(pluginFolder)) is not ObsPlugin plugin)
             {
                 LogPluginLoadError(pluginInfo.Path, type);
                 pluginInfo.Status = OBSharpPluginStatus.Failed;
@@ -419,7 +401,7 @@ public sealed partial class OBSharpPluginManager
     /// </summary>
     internal void Unload(OBSharpPluginInfo pluginInfo)
     {
-        if (pluginInfo.Status is OBSharpPluginStatus.NotLoaded or OBSharpPluginStatus.Unloading)
+        if (pluginInfo.Status is OBSharpPluginStatus.Disabled or OBSharpPluginStatus.Unloading)
         {
             LogUnloadSkipped(pluginInfo.Path, pluginInfo.Status);
             return;
@@ -430,7 +412,7 @@ public sealed partial class OBSharpPluginManager
             && pluginInfo.LoadContext is null)
         {
             LogUnloadSkipped(pluginInfo.Path, pluginInfo.Status);
-            pluginInfo.Status = OBSharpPluginStatus.NotLoaded;
+            pluginInfo.Status = OBSharpPluginStatus.Disabled;
             return;
         }
 
@@ -470,7 +452,7 @@ public sealed partial class OBSharpPluginManager
                 LogUnloadNoContext(pluginInfo.Path);
             }
 
-            pluginInfo.Status = OBSharpPluginStatus.NotLoaded;
+            pluginInfo.Status = OBSharpPluginStatus.Disabled;
             LogUnloadSucceeded(pluginInfo.Path);
         }
         catch (Exception ex)
@@ -486,9 +468,9 @@ public sealed partial class OBSharpPluginManager
     /// <summary>
     /// 判断插件路径是否位于运行时目录之下；这类插件随模块一起分发，属于内置插件。
     /// </summary>
-    private bool IsBuiltInPath(string? path)
+    private static bool IsBuiltInPath(string? path)
     {
-        string directory = _locator.RuntimeDirectory;
+        string directory = AppContext.BaseDirectory;
         if (string.IsNullOrEmpty(directory) || string.IsNullOrEmpty(path))
             return false;
 
@@ -513,7 +495,7 @@ public sealed partial class OBSharpPluginManager
         ? StringComparison.OrdinalIgnoreCase
         : StringComparison.Ordinal;
 
-    private OBSharpPluginEntry CreateEntry(string name, string? path, bool enabled, OBSharpPluginInfo? info)
+    private static OBSharpPluginEntry CreateEntry(string name, string? path, bool enabled, OBSharpPluginInfo? info)
     {
         string? resolvedPath = path ?? info?.Path;
 
@@ -527,7 +509,7 @@ public sealed partial class OBSharpPluginManager
             IsBuiltIn = IsBuiltInPath(resolvedPath),
             State = info?.Status ?? (path is null
                 ? OBSharpPluginStatus.Missing
-                : enabled ? OBSharpPluginStatus.NotLoaded : OBSharpPluginStatus.Disabled),
+                : enabled ? OBSharpPluginStatus.Disabled : OBSharpPluginStatus.Disabled),
             Error = info?.Exception?.Message,
         };
     }

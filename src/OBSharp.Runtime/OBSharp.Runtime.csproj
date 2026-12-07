@@ -18,4 +18,8 @@
     <ProjectReference Include="..\OBSharp.Sdk\OBSharp.Sdk.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="OBSharp.PluginManager" />
+  </ItemGroup>
+
 </Project>

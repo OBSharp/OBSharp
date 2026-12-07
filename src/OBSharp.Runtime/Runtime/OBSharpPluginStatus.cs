@@ -6,14 +6,9 @@ namespace OBSharp.Runtime;
 public enum OBSharpPluginStatus
 {
     /// <summary>
-    /// 已登记但未启用。
+    /// 已登记但未启用或加载。
     /// </summary>
     Disabled,
-
-    /// <summary>
-    /// 已启用但尚未加载。
-    /// </summary>
-    NotLoaded,
 
     /// <summary>
     /// 正在加载。

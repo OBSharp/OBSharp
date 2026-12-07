@@ -12,12 +12,11 @@ namespace OBSharp.Runtime;
 internal sealed partial class OBSharpPluginLoadContext(string path, ILogger<OBSharpPluginLoadContext> logger)
     : AssemblyLoadContext(Path.GetFileNameWithoutExtension(path), true)
 {
-    private static readonly AssemblyDependencyResolver HostResolver = new(typeof(OBSharpPluginLoadContext).Assembly.Location);
     private readonly AssemblyDependencyResolver _pluginResolver = new(path);
 
     protected override Assembly? Load(AssemblyName assemblyName)
     {
-        var name = assemblyName.Name ?? string.Empty;
+        string name = assemblyName.Name ?? string.Empty;
 
         // 1. 插件依赖：优先尊重插件自己的 deps.json
         if (_pluginResolver.ResolveAssemblyToPath(assemblyName) is { } pluginPath)
@@ -33,9 +32,9 @@ internal sealed partial class OBSharpPluginLoadContext(string path, ILogger<OBSh
 
     protected override nint LoadUnmanagedDll(string unmanagedDllName)
     {
-        var pluginDirectory = Path.GetDirectoryName(path)!;
-        var runtimeNative = Path.Combine("runtimes", RuntimeInformation.RuntimeIdentifier, "native");
-        var hostDirectory = AppContext.BaseDirectory;
+        string pluginDirectory = Path.GetDirectoryName(path)!;
+        string runtimeNative = Path.Combine("runtimes", RuntimeInformation.RuntimeIdentifier, "native");
+        string hostDirectory = AppContext.BaseDirectory;
 
         // 1. 插件 deps.json
         if (_pluginResolver.ResolveUnmanagedDllToPath(unmanagedDllName) is { } pluginPath)
@@ -62,20 +61,17 @@ internal sealed partial class OBSharpPluginLoadContext(string path, ILogger<OBSh
         return base.LoadUnmanagedDll(unmanagedDllName);
     }
 
-    private static string? ResolveNativeLibrary(
-        string directory,
-        string runtimeNative,
-        string name)
+    private static string? ResolveNativeLibrary(string directory, string runtimeNative, string name)
     {
-        foreach (var searchDirectory in new[]
+        foreach (string? searchDirectory in new[]
                  {
                  Path.Combine(directory, runtimeNative),
                  directory,
              })
         {
-            foreach (var fileName in CandidateFileNames(name))
+            foreach (string fileName in CandidateFileNames(name))
             {
-                var candidate = Path.Combine(searchDirectory, fileName);
+                string candidate = Path.Combine(searchDirectory, fileName);
 
                 if (File.Exists(candidate))
                     return candidate;

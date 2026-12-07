@@ -4,7 +4,6 @@ using System.Runtime.InteropServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 using OBSharp.Interop.OBS;
 using OBSharp.Runtime;
@@ -22,9 +21,9 @@ public static partial class OBSModule
     {
         Module module = new(lpModule, false);
 
-        var moduleBinary = Obs.GetModuleBinaryPath(module);
-        var binaryPath = moduleBinary is null ? null : Path.GetDirectoryName(moduleBinary);
-        var dataPath = Obs.GetModuleDataPath(module);
+        string? moduleBinary = Obs.GetModuleBinaryPath(module);
+        string? binaryPath = moduleBinary is null ? null : Path.GetDirectoryName(moduleBinary);
+        string? dataPath = Obs.GetModuleDataPath(module);
         Debug.Assert(!string.IsNullOrEmpty(binaryPath));
         Debug.Assert(!string.IsNullOrEmpty(dataPath));
 
@@ -35,25 +34,9 @@ public static partial class OBSModule
         });
         builder.Logging.AddProvider(new ObsLoggerProvider("OBSharp"));
 
-        builder.Services
-            .AddOptions<OBSharpHostOptions>()
-            .BindConfiguration("OBSharp")
-            .Configure(options =>
-            {
-                options.BinaryPath ??= binaryPath;
-                options.DataPath ??= dataPath;
-            });
-
         builder.Services.AddSingleton<OBSharpPluginRegister>();
         builder.Services.AddSingleton<OBSharpPluginLocator>();
-        // OBSharpPluginManager 的构造函数是 internal（不对外开放构造），DI 只能通过工厂注册来实例化。
-        builder.Services.AddSingleton(sp => new OBSharpPluginManager(
-            sp.GetRequiredService<OBSharpPluginRegister>(),
-            sp.GetRequiredService<OBSharpPluginLocator>(),
-            sp.GetRequiredService<IOptions<OBSharpHostOptions>>(),
-            sp.GetRequiredService<ILogger<OBSharpPluginManager>>(),
-            sp.GetRequiredService<ILoggerFactory>(),
-            sp));
+        builder.Services.AddSingleton<OBSharpPluginManager>();
         builder.Services.AddSingleton<OBSharpHost>();
 
         s_app = builder.Build();
@@ -77,7 +60,7 @@ public static partial class OBSModule
         s_app.Start();
         LogHostStarted(logger);
 
-        var loaded = s_app.Services.GetRequiredService<OBSharpHost>().Load();
+        bool loaded = s_app.Services.GetRequiredService<OBSharpHost>().Load();
         LogLoadFinished(logger, loaded);
         return loaded ? 1 : 0;
     }
@@ -116,7 +99,7 @@ public static partial class OBSModule
         if (s_app is null)
             return 0;
 
-        var name = s_app.Services.GetRequiredService<OBSharpHost>().Name;
+        string name = s_app.Services.GetRequiredService<OBSharpHost>().Name;
         return Marshal.StringToCoTaskMemUTF8(name);
     }
 
@@ -126,7 +109,7 @@ public static partial class OBSModule
         if (s_app is null)
             return 0;
 
-        var description = s_app.Services.GetRequiredService<OBSharpHost>().Description;
+        string description = s_app.Services.GetRequiredService<OBSharpHost>().Description;
         return Marshal.StringToCoTaskMemUTF8(description);
     }
 

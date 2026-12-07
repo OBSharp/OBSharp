@@ -1,7 +1,5 @@
 using System.Runtime.InteropServices;
 
-using Microsoft.Extensions.Options;
-
 namespace OBSharp.Runtime;
 
 /// <summary>
@@ -12,7 +10,7 @@ internal sealed record OBSharpPluginLocation(string Name, string Path);
 /// <summary>
 /// 托管插件的搜索位置：Runtime 程序集所在目录，然后是各个 OBS 插件目录。
 /// </summary>
-internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
+internal sealed class OBSharpPluginLocator()
 {
     /// <summary>
     /// 托管插件程序集的扩展名。
@@ -23,16 +21,11 @@ internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
     private const string EnvironmentVariable = "OBS_PLUGINS_PATH";
 
     /// <summary>
-    /// Runtime 程序集所在的目录。
-    /// </summary>
-    public string RuntimeDirectory => options.Value.BinaryPath;
-
-    /// <summary>
     /// 按搜索顺序解析插件名对应的程序集；找不到时返回 <see langword="null"/>。
     /// </summary>
-    public OBSharpPluginLocation? Resolve(string name)
+    public static OBSharpPluginLocation? Resolve(string name)
     {
-        foreach (var path in Candidates(name))
+        foreach (string path in Candidates(name))
         {
             if (File.Exists(path))
                 return new(name, path);
@@ -44,7 +37,7 @@ internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
     /// <summary>
     /// 扫描全部搜索位置，列出找到的托管插件。
     /// </summary>
-    public IReadOnlyList<OBSharpPluginLocation> Discover()
+    public static IReadOnlyList<OBSharpPluginLocation> Discover()
     {
         var locations = new List<OBSharpPluginLocation>();
         var names = new HashSet<string>(NameComparison);
@@ -83,10 +76,10 @@ internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
 
         void ScanFolders(string directory)
         {
-            foreach (var subdirectory in Directory.EnumerateDirectories(directory))
+            foreach (string subdirectory in Directory.EnumerateDirectories(directory))
             {
-                var name = Path.GetFileName(subdirectory);
-                var path = Path.Combine(subdirectory, name + Extension);
+                string name = Path.GetFileName(subdirectory);
+                string path = Path.Combine(subdirectory, name + Extension);
                 if (File.Exists(path))
                     Add(name, path);
             }
@@ -94,26 +87,26 @@ internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
 
         void ScanFiles(string directory)
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*" + Extension, SearchOption.TopDirectoryOnly))
+            foreach (string file in Directory.EnumerateFiles(directory, "*" + Extension, SearchOption.TopDirectoryOnly))
                 Add(Path.GetFileNameWithoutExtension(file), file);
         }
 
         void ScanBundles(string directory)
         {
-            foreach (var bundle in Directory.EnumerateDirectories(directory))
+            foreach (string bundle in Directory.EnumerateDirectories(directory))
             {
                 if (!bundle.EndsWith(PluginBundleExtension, StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                var name = Path.GetFileNameWithoutExtension(bundle);
-                var path = Path.Combine(bundle, "Contents", "MacOS", name + Extension);
+                string name = Path.GetFileNameWithoutExtension(bundle);
+                string path = Path.Combine(bundle, "Contents", "MacOS", name + Extension);
                 if (File.Exists(path))
                     Add(name, path);
             }
         }
     }
 
-    private IEnumerable<string> Candidates(string name)
+    private static IEnumerable<string> Candidates(string name)
     {
         foreach (var root in Roots())
         {
@@ -121,15 +114,16 @@ internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
             {
                 SearchKind.Folder => Path.Combine(root.Path, name, name + Extension),
                 SearchKind.Flat => Path.Combine(root.Path, name + Extension),
-                _ => Path.Combine(root.Path, name + PluginBundleExtension, "Contents", "MacOS", name + Extension),
+                SearchKind.Bundle => Path.Combine(root.Path, name + PluginBundleExtension, "Contents", "MacOS", name + Extension),
+                _ => throw new NotSupportedException("Unsupported search kind"),
             };
         }
     }
 
-    private IEnumerable<SearchRoot> Roots()
+    private static IEnumerable<SearchRoot> Roots()
     {
-        yield return new(RuntimeDirectory, SearchKind.Folder);
-        yield return new(RuntimeDirectory, SearchKind.Flat);
+        yield return new(AppContext.BaseDirectory, SearchKind.Folder);
+        yield return new(AppContext.BaseDirectory, SearchKind.Flat);
 
         if (OperatingSystem.IsWindows())
         {
@@ -148,9 +142,9 @@ internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
         }
     }
 
-    private IEnumerable<SearchRoot> WindowsRoots()
+    private static IEnumerable<SearchRoot> WindowsRoots()
     {
-        foreach (var directory in EnvironmentPluginDirectories())
+        foreach (string directory in EnvironmentPluginDirectories())
             yield return new(directory, SearchKind.Folder);
 
         if (ParentOfRuntimeDirectory() is { } parent)
@@ -159,14 +153,14 @@ internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
             yield return new(parent, SearchKind.Flat);
         }
 
-        var common = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        string common = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         if (!string.IsNullOrEmpty(common))
             yield return new(Path.Combine(common, "obs-studio", "plugins"), SearchKind.Folder);
     }
 
-    private IEnumerable<SearchRoot> LinuxRoots()
+    private static IEnumerable<SearchRoot> LinuxRoots()
     {
-        foreach (var directory in EnvironmentPluginDirectories())
+        foreach (string directory in EnvironmentPluginDirectories())
             yield return new(directory, SearchKind.Folder);
 
         if (ParentOfRuntimeDirectory() is { } parent)
@@ -175,18 +169,18 @@ internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
             yield return new(parent, SearchKind.Flat);
         }
 
-        foreach (var directory in LinuxSystemPluginDirectories())
+        foreach (string directory in LinuxSystemPluginDirectories())
             yield return new(directory, SearchKind.Flat);
 
         yield return new(Path.Combine(XdgDataHome(), "obs-studio", "plugins"), SearchKind.Folder);
     }
 
-    private IEnumerable<SearchRoot> MacRoots()
+    private static IEnumerable<SearchRoot> MacRoots()
     {
-        foreach (var directory in EnvironmentPluginDirectories())
+        foreach (string directory in EnvironmentPluginDirectories())
             yield return new(directory, SearchKind.Bundle);
 
-        var support = Path.Combine(
+        string support = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             "Library", "Application Support");
         yield return new(Path.Combine(support, "obs-studio", "plugins"), SearchKind.Bundle);
@@ -195,19 +189,19 @@ internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
             yield return new(plugins, SearchKind.Bundle);
     }
 
-    private string? ParentOfRuntimeDirectory()
+    private static string? ParentOfRuntimeDirectory()
     {
-        var parent = Path.GetDirectoryName(RuntimeDirectory);
+        string? parent = Path.GetDirectoryName(AppContext.BaseDirectory);
         return string.IsNullOrEmpty(parent) ? null : parent;
     }
 
-    private string? MacPluginsDirectory()
+    private static string? MacPluginsDirectory()
     {
-        var contents = Path.GetDirectoryName(RuntimeDirectory);
+        string? contents = Path.GetDirectoryName(AppContext.BaseDirectory);
         if (contents is null)
             return null;
 
-        var bundle = Path.GetDirectoryName(contents);
+        string? bundle = Path.GetDirectoryName(contents);
         if (bundle is null || !bundle.EndsWith(PluginBundleExtension, StringComparison.OrdinalIgnoreCase))
             return null;
 
@@ -216,13 +210,13 @@ internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
 
     private static IEnumerable<string> EnvironmentPluginDirectories()
     {
-        var value = Environment.GetEnvironmentVariable(EnvironmentVariable);
+        string? value = Environment.GetEnvironmentVariable(EnvironmentVariable);
         if (string.IsNullOrWhiteSpace(value))
             yield break;
 
-        foreach (var part in value.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        foreach (string part in value.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
-            var directory = part.Trim().Trim('"');
+            string directory = part.Trim().Trim('"');
             if (!string.IsNullOrEmpty(directory))
                 yield return directory;
         }
@@ -248,7 +242,7 @@ internal sealed class OBSharpPluginLocator(IOptions<OBSharpHostOptions> options)
 
     private static string XdgDataHome()
     {
-        var xdg = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+        string? xdg = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
         if (!string.IsNullOrWhiteSpace(xdg))
             return xdg;
 

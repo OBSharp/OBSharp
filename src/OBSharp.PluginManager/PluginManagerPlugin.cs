@@ -1,9 +1,6 @@
-using System.Diagnostics.CodeAnalysis;
-
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-
-using OBSharp.Interop.OBS.Frontend;
-using OBSharp.Interop.Qt;
 
 using OBSharp.PluginManager.Resources;
 using OBSharp.Runtime;
@@ -14,20 +11,13 @@ namespace OBSharp.PluginManager;
 /// OB# 插件管理器：在 OBS 工具菜单中提供入口，点击后打开独立的插件管理窗口。
 /// </summary>
 /// <remarks>
-/// 由宿主通过依赖注入创建。
+/// 由宿主通过依赖注入创建；插件自身的依赖容器负责创建其余全部对象。
 /// </remarks>
-[SuppressMessage(
-    "Design",
-    "CA1001:Types that own disposable fields should be disposable",
-    Justification = "菜单项句柄由 OBS 菜单释放。")]
-public sealed partial class PluginManagerPlugin(
-    ObsPluginInfo info,
-    OBSharpPluginManager manager,
-    ILogger<PluginManagerPlugin> logger,
-    ILoggerFactory loggerFactory) : ObsPlugin(info)
+public sealed partial class PluginManagerPlugin(ObsPluginInfo info, IServiceProvider serviceProvider) : ObsPlugin(info)
 {
-    private QAction? _menuAction;
-    private EventHandler<QActionTriggeredEventArgs>? _menuHandler;
+    private ILogger<PluginManagerPlugin> _logger = default!;
+    private IHost? _app;
+    private PluginManagerToolsMenu? _menu;
     private PluginManagerWindow? _window;
 
     public override string Name => Resource.PluginName;
@@ -36,6 +26,18 @@ public sealed partial class PluginManagerPlugin(
 
     public override bool Load()
     {
+        var builder = CreateBuilder("PluginManager");
+
+        builder.Services.AddSingleton(_ => serviceProvider.GetRequiredService<OBSharpPluginManager>());
+        builder.Services.AddPluginManager(Resource.PluginName);
+
+        _app = builder.Build();
+
+        // 窗口在关闭时用宿主停止自身的后台服务，因此把它也注册到容器里。
+        builder.Services.AddSingleton(_app);
+
+        _logger = _app.Services.GetRequiredService<ILogger<PluginManagerPlugin>>();
+
         LogLoadStarting();
         return true;
     }
@@ -44,20 +46,15 @@ public sealed partial class PluginManagerPlugin(
     {
         try
         {
-            if (_menuAction is not null)
-                return;
+            if (_app is null)
+                throw new InvalidOperationException("Application is not initialized.");
 
-            nint handle = ObsFrontend.AddToolsMenuQaction(Resource.PluginName);
-            if (handle is 0)
-            {
-                LogMenuRegisterFailed();
-                return;
-            }
+            // 菜单项句柄由与宿主关联的菜单对象在 Register() 时取得，因此只有宿主启动后才注册菜单项。
+            _menu = _app.Services.GetRequiredService<PluginManagerToolsMenu>();
+            _menu.ShowRequested += OnShowRequested;
 
-            _menuHandler = OnMenuTriggered;
-            _menuAction = new(handle, ownsHandle: false);
-            _menuAction.Triggered += _menuHandler;
-            LogMenuRegistered();
+            // 不应等待，否则会造成阻塞
+            _ = _app.StartAsync().ContinueWith(_ => _menu.Register(), TaskScheduler.Default);
         }
         catch (Exception ex)
         {
@@ -69,35 +66,33 @@ public sealed partial class PluginManagerPlugin(
     {
         try
         {
-            if (_menuAction is not null)
+            if (_menu is not null)
             {
-                if (_menuHandler is not null)
-                    _menuAction.Triggered -= _menuHandler;
-
-                _menuAction.SetVisible(false);
-                _menuAction = null;
-                _menuHandler = null;
+                _menu.ShowRequested -= OnShowRequested;
+                _menu.Unregister();
+                _menu = null;
             }
 
-            _window?.Hide();
+            _window?.Dispose();
             _window = null;
+
+            _app?.StopAsync();
+            _app = null;
         }
         catch (Exception ex)
         {
             LogUnloadFailed(ex);
         }
-        finally
-        {
-            QFlagsExtensions.Release();
-        }
     }
 
-    private void OnMenuTriggered(object? sender, QActionTriggeredEventArgs e)
+    private void OnShowRequested(object? sender, EventArgs e)
     {
         try
         {
-            _window ??= new(manager, loggerFactory);
+            if (_app is null)
+                throw new InvalidOperationException("Application is not initialized.");
 
+            _window ??= _app.Services.GetRequiredService<PluginManagerWindow>();
             _window.Show();
         }
         catch (Exception ex)
@@ -109,17 +104,11 @@ public sealed partial class PluginManagerPlugin(
     [LoggerMessage(LogLevel.Debug, "PluginManager: loaded")]
     private partial void LogLoadStarting();
 
-    [LoggerMessage(LogLevel.Information, "PluginManager: tools menu item registered")]
-    private partial void LogMenuRegistered();
-
-    [LoggerMessage(LogLevel.Error, "PluginManager: OBS refused the tools menu item (no main window?)")]
-    private partial void LogMenuRegisterFailed();
+    [LoggerMessage(LogLevel.Error, "PluginManager: failed to register the tools menu item")]
+    private partial void LogLoadFailed(Exception exception);
 
     [LoggerMessage(LogLevel.Error, "PluginManager: failed to open the window")]
     private partial void LogShowFailed(Exception exception);
-
-    [LoggerMessage(LogLevel.Error, "PluginManager: failed to register the tools menu item")]
-    private partial void LogLoadFailed(Exception exception);
 
     [LoggerMessage(LogLevel.Error, "PluginManager: failed to unload")]
     private partial void LogUnloadFailed(Exception exception);

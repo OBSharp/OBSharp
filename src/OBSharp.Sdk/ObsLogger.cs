@@ -70,8 +70,8 @@ internal sealed class ObsLogger(string pluginId, string categoryName, IExternalS
     /// </summary>
     private static IEnumerable<string> Describe(Exception exception)
     {
-        var depth = 0;
-        for (Exception? current = exception; current is not null; current = current.InnerException, depth++)
+        int depth = 0;
+        for (var current = exception; current is not null; current = current.InnerException, depth++)
         {
             string indent = new(' ', depth * 2);
             yield return $"{indent}{current.GetType().FullName}: {current.Message}";

@@ -29,7 +29,6 @@ internal sealed partial class PluginManagerPanel
 
     private readonly OBSharpPluginManager _manager;
     private readonly ILogger<PluginManagerPanel> _logger;
-    private readonly Action _close;
     private readonly QBoxLayout _root;
     private readonly QScrollArea _scroll;
     private readonly UiButton _saveButton;
@@ -39,11 +38,10 @@ internal sealed partial class PluginManagerPanel
 
     private bool _detached;
 
-    public PluginManagerPanel(OBSharpPluginManager manager, ILogger<PluginManagerPanel> logger, Action close)
+    public PluginManagerPanel(OBSharpPluginManager manager, ILogger<PluginManagerPanel> logger)
     {
         _manager = manager;
         _logger = logger;
-        _close = close;
 
         Widget = new(QWidget.Null, QFlags.Zero, ownsHandle: false);
         Widget.SetMinimumSize(520, 380);
@@ -83,6 +81,11 @@ internal sealed partial class PluginManagerPanel
     public QWidget Widget { get; }
 
     /// <summary>
+    /// 面板通过「保存」或「不保存」结束操作时引发。
+    /// </summary>
+    public event EventHandler? CloseRequested;
+
+    /// <summary>
     /// 重新从宿主读取插件列表并重建界面。
     /// </summary>
     public void Refresh()
@@ -119,7 +122,9 @@ internal sealed partial class PluginManagerPanel
                     if (i > 0)
                         contentBox.AddWidget(CreateSpacer(content, 0, CardGap), 0, QFlags.Zero);
 
-                    contentBox.AddWidget(BuildRow(content, entries[i]).As<QWidget>(), 0, QFlags.Zero);
+                    var card = BuildCard(content, entries[i]);
+                    _cards.Add(card);
+                    contentBox.AddWidget(card.Row.As<QWidget>(), 0, QFlags.Zero);
                 }
             }
 
@@ -155,7 +160,7 @@ internal sealed partial class PluginManagerPanel
         }
     }
 
-    private static QFrame BuildRow(QWidget parent, OBSharpPluginEntry entry)
+    private static PluginCard BuildCard(QWidget parent, OBSharpPluginEntry entry)
     {
         QFrame row = new(parent, QFlags.Zero, ownsHandle: false);
         row.SetFrameShape(6);
@@ -183,6 +188,7 @@ internal sealed partial class PluginManagerPanel
 
         rowBox.AddWidget(text, 1, QFlags.Zero);
 
+        QAbstractButton? toggle = null;
         if (entry.IsBuiltIn)
         {
             UiLabel badge = new(Resource.BuiltInBadge, row.As<QWidget>());
@@ -190,12 +196,13 @@ internal sealed partial class PluginManagerPanel
         }
         else
         {
-            QCheckBox toggle = new(row.As<QWidget>(), ownsHandle: false);
-            toggle.As<QAbstractButton>().SetChecked(entry.Enabled);
-            rowBox.AddWidget(toggle.As<QWidget>(), 0, QFlags.Zero);
+            QCheckBox checkBox = new(row.As<QWidget>(), ownsHandle: false);
+            checkBox.As<QAbstractButton>().SetChecked(entry.Enabled);
+            rowBox.AddWidget(checkBox.As<QWidget>(), 0, QFlags.Zero);
+            toggle = checkBox.As<QAbstractButton>();
         }
 
-        return row;
+        return new(entry, row, toggle);
     }
 
     private static string? DetailText(OBSharpPluginEntry entry)
@@ -229,7 +236,7 @@ internal sealed partial class PluginManagerPanel
                 continue;
 
             bool desired = toggle.IsChecked;
-            if (desired == card.InitialEnabled)
+            if (desired == card.Entry.Enabled)
                 continue;
 
             try
@@ -248,7 +255,7 @@ internal sealed partial class PluginManagerPanel
                 return;
         }
 
-        if (failures.Count > 0)
+        if (failures.Count is not 0)
         {
             ShowError(string.Format(
                 CultureInfo.CurrentCulture,
@@ -257,7 +264,7 @@ internal sealed partial class PluginManagerPanel
             return;
         }
 
-        _close();
+        CloseRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnDontSaveClicked(object? sender, QAbstractButtonClickedEventArgs e)
@@ -265,7 +272,7 @@ internal sealed partial class PluginManagerPanel
         if (_detached)
             return;
 
-        _close();
+        CloseRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void ShowError(string message)
@@ -283,7 +290,7 @@ internal sealed partial class PluginManagerPanel
     [LoggerMessage(LogLevel.Error, "Failed to refresh the plugin manager panel")]
     private partial void LogRefreshFailed(Exception exception);
 
-    private sealed record PluginCard(OBSharpPluginEntry Entry, bool InitialEnabled, QAbstractButton? Toggle);
+    private sealed record class PluginCard(OBSharpPluginEntry Entry, QFrame Row, QAbstractButton? Toggle);
 
     private sealed class UiButton
     {
