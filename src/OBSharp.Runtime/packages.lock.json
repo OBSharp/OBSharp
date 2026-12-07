@@ -156,7 +156,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Hosting": "[11.0.0, )",
-          "OBSharp.Interop.OBS": "[0.0.1-alpha.5, )",
+          "OBSharp.Interop.OBS": "[0.0.1-alpha.6, )",
           "OBSharp.Interop.Qt": "[0.0.1-alpha.7, )"
         }
       },
@@ -186,9 +186,9 @@
       },
       "OBSharp.Interop.OBS": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.5, )",
-        "resolved": "0.0.1-alpha.5",
-        "contentHash": "+m4pTOnixHEZDwgk3SqMmAlnfElf4LmtTXYqtPK6fWA6vpIdnTp/UHEANpPICnN/pqHOWqRVDsIHSi/cVKBx6A=="
+        "requested": "[0.0.1-alpha.6, )",
+        "resolved": "0.0.1-alpha.6",
+        "contentHash": "yLq/Cyh5jLQvu60SvCFG0ZIIt4nL7jevDAsEy3Ti9CSK6/xQIj2MAjhXbXK0rnroRLSK5ursefLududIuZjCpg=="
       },
       "OBSharp.Interop.Qt": {
         "type": "CentralTransitive",
