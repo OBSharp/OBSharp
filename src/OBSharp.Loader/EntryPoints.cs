@@ -98,6 +98,9 @@ public static unsafe class EntryPoints
 
                 s_hostFxr.InitializeForRuntimeConfig(runtimeconfigPath, null, out s_context);
 
+                // set AppContext.BaseDirectory
+                s_context.SetRuntimePropertyValue("APP_CONTEXT_BASE_DIRECTORY", managedDirectory);
+
                 s_context.LoadAssembly(asm);
 
                 LoadMethod("SetPointer", HostFXR.UNMANAGEDCALLERSONLY_METHOD, out s_obs_module_set_pointer, true);
