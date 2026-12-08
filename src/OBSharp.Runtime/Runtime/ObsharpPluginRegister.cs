@@ -18,9 +18,9 @@ internal sealed partial class OBSharpPluginRegister(IHostEnvironment environment
     /// <summary>
     /// 去掉插件名两端的空白与 <c>.cil</c> 扩展名。
     /// </summary>
-    public static string NormalizeName(string name)
+    public static ReadOnlySpan<char> NormalizeName(ReadOnlySpan<char> name)
     {
-        string trimmed = name.Trim();
+        var trimmed = name.Trim();
         return trimmed.EndsWith(OBSharpPluginLocator.Extension, StringComparison.OrdinalIgnoreCase)
             ? trimmed[..^OBSharpPluginLocator.Extension.Length]
             : trimmed;
@@ -31,7 +31,7 @@ internal sealed partial class OBSharpPluginRegister(IHostEnvironment environment
     /// </summary>
     public void Set(string name, bool enabled)
     {
-        string normalized = NormalizeName(name);
+        string normalized = NormalizeName(name).ToString();
 
         if (_plugins.TryGetValue(normalized, out bool current) && current == enabled)
             return;
@@ -44,7 +44,8 @@ internal sealed partial class OBSharpPluginRegister(IHostEnvironment environment
     /// <summary>
     /// 查询列表中的条目是否启用。
     /// </summary>
-    public bool TryGetValue(string name, out bool enabled) => _plugins.TryGetValue(NormalizeName(name), out enabled);
+    public bool IsEnabled(string name) => _plugins.TryGetValue(NormalizeName(name).ToString(), out bool enabled) && enabled;
+
 
     /// <summary>
     /// 从文件读取插件列表。
@@ -86,7 +87,7 @@ internal sealed partial class OBSharpPluginRegister(IHostEnvironment environment
                 continue;
             }
 
-            string name = NormalizeName(line[..separator].ToString());
+            string name = NormalizeName(line[..separator]).ToString();
             var status = line[(separator + 1)..].Trim();
             if (name.Length is 0)
             {

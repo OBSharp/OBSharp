@@ -5,7 +5,7 @@ namespace OBSharp;
 /// <summary>
 /// OB# 插件接口，定义插件的基本信息和生命周期方法。
 /// </summary>
-public interface IOBSharpPlugin : IHostedService
+public interface IOBSharpPlugin
 {
     /// <summary>
     /// 插件名称，默认为程序集名称。
@@ -46,20 +46,4 @@ public interface IOBSharpPlugin : IHostedService
     /// </summary>
     void Unload()
     { }
-
-    /// <summary>
-    /// 启动插件时调用。
-    /// </summary>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    Task IHostedService.StartAsync(CancellationToken cancellationToken)
-        => Task.CompletedTask;
-
-    /// <summary>
-    /// 停止插件时调用。
-    /// </summary>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    Task IHostedService.StopAsync(CancellationToken cancellationToken)
-        => Task.CompletedTask;
 }

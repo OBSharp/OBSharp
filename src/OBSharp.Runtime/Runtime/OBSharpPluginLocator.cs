@@ -3,11 +3,6 @@ using System.Runtime.InteropServices;
 namespace OBSharp.Runtime;
 
 /// <summary>
-/// 一个托管插件的位置。
-/// </summary>
-internal sealed record OBSharpPluginLocation(string Name, string Path);
-
-/// <summary>
 /// 托管插件的搜索位置：Runtime 程序集所在目录，然后是各个 OBS 插件目录。
 /// </summary>
 internal sealed class OBSharpPluginLocator()
@@ -20,173 +15,118 @@ internal sealed class OBSharpPluginLocator()
     private const string PluginBundleExtension = ".plugin";
     private const string EnvironmentVariable = "OBS_PLUGINS_PATH";
 
-    /// <summary>
-    /// 按搜索顺序解析插件名对应的程序集；找不到时返回 <see langword="null"/>。
-    /// </summary>
-    public static OBSharpPluginLocation? Resolve(string name)
+    private static IEnumerable<OBSharpPluginSearchPath> SearchPaths()
     {
-        foreach (string path in Candidates(name))
-        {
-            if (File.Exists(path))
-                return new(name, path);
-        }
+        yield return new(AppContext.BaseDirectory, OBSharpPluginPathKind.Folder, true);
+        yield return new(AppContext.BaseDirectory, OBSharpPluginPathKind.Flat, true);
 
-        return null;
+        if (OperatingSystem.IsWindows())
+        {
+            foreach (string directory in EnvironmentPluginDirectories())
+                yield return new(directory, OBSharpPluginPathKind.Folder);
+
+            if (ParentOfRuntimeDirectory() is { } parent)
+            {
+                yield return new(parent, OBSharpPluginPathKind.Folder);
+                yield return new(parent, OBSharpPluginPathKind.Flat);
+            }
+
+            string common = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+            if (!string.IsNullOrEmpty(common))
+                yield return new(Path.Combine(common, "obs-studio", "plugins"), OBSharpPluginPathKind.Folder);
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            foreach (string directory in EnvironmentPluginDirectories())
+                yield return new(directory, OBSharpPluginPathKind.Bundle);
+
+            string support = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                "Library", "Application Support");
+            yield return new(Path.Combine(support, "obs-studio", "plugins"), OBSharpPluginPathKind.Bundle);
+
+            if (MacPluginsDirectory() is { } plugins)
+                yield return new(plugins, OBSharpPluginPathKind.Bundle);
+        }
+        else
+        {
+            foreach (string directory in EnvironmentPluginDirectories())
+                yield return new(directory, OBSharpPluginPathKind.Folder);
+
+            if (ParentOfRuntimeDirectory() is { } parent)
+            {
+                yield return new(parent, OBSharpPluginPathKind.Folder);
+                yield return new(parent, OBSharpPluginPathKind.Flat);
+            }
+
+            foreach (string directory in LinuxSystemPluginDirectories())
+                yield return new(directory, OBSharpPluginPathKind.Flat);
+
+            yield return new(Path.Combine(XdgDataHome(), "obs-studio", "plugins"), OBSharpPluginPathKind.Folder);
+        }
     }
 
     /// <summary>
     /// 扫描全部搜索位置，列出找到的托管插件。
     /// </summary>
-    public static IReadOnlyList<OBSharpPluginLocation> Discover()
+    public static IEnumerable<OBSharpPluginInfo> Discover()
     {
-        var locations = new List<OBSharpPluginLocation>();
-        var names = new HashSet<string>(NameComparison);
-        var paths = new HashSet<string>(PathComparison);
-
-        foreach (var root in Roots())
+        foreach (var root in SearchPaths())
         {
             if (!Directory.Exists(root.Path))
                 continue;
 
             switch (root.Kind)
             {
-                case SearchKind.Folder:
-                    ScanFolders(root.Path);
+                case OBSharpPluginPathKind.Folder:
+                    foreach (string subdirectory in Directory.EnumerateDirectories(root.Path, "*", SearchOption.TopDirectoryOnly))
+                    {
+                        string name = Path.GetFileName(subdirectory);
+                        string path = Path.Combine(subdirectory, name + Extension);
+                        if (File.Exists(path))
+                        {
+                            yield return new(name, path)
+                            {
+                                IsBuiltIn = root.IsBuiltIn
+                            };
+                        }
+                    }
+
                     break;
 
-                case SearchKind.Flat:
-                    ScanFiles(root.Path);
+                case OBSharpPluginPathKind.Flat:
+                    foreach (string file in Directory.EnumerateFiles(root.Path, "*" + Extension, SearchOption.TopDirectoryOnly))
+                    {
+                        yield return new(Path.GetFileNameWithoutExtension(file), file)
+                        {
+                            IsBuiltIn = root.IsBuiltIn
+                        };
+                    }
+
+                    break;
+
+                case OBSharpPluginPathKind.Bundle:
+                    foreach (string bundle in Directory.EnumerateDirectories(root.Path))
+                    {
+                        if (!bundle.EndsWith(PluginBundleExtension, StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        string name = Path.GetFileNameWithoutExtension(bundle);
+                        string path = Path.Combine(bundle, "Contents", "MacOS", name + Extension);
+                        if (File.Exists(path))
+                        {
+                            yield return new(name, path)
+                            {
+                                IsBuiltIn = root.IsBuiltIn
+                            };
+                        }
+                    }
                     break;
 
                 default:
-                    ScanBundles(root.Path);
-                    break;
+                    throw new NotSupportedException("Unsupported plugin path kind");
             }
         }
-
-        return locations;
-
-        void Add(string name, string path)
-        {
-            if (string.IsNullOrEmpty(name) || !names.Add(name) || !paths.Add(path))
-                return;
-
-            locations.Add(new(name, path));
-        }
-
-        void ScanFolders(string directory)
-        {
-            foreach (string subdirectory in Directory.EnumerateDirectories(directory))
-            {
-                string name = Path.GetFileName(subdirectory);
-                string path = Path.Combine(subdirectory, name + Extension);
-                if (File.Exists(path))
-                    Add(name, path);
-            }
-        }
-
-        void ScanFiles(string directory)
-        {
-            foreach (string file in Directory.EnumerateFiles(directory, "*" + Extension, SearchOption.TopDirectoryOnly))
-                Add(Path.GetFileNameWithoutExtension(file), file);
-        }
-
-        void ScanBundles(string directory)
-        {
-            foreach (string bundle in Directory.EnumerateDirectories(directory))
-            {
-                if (!bundle.EndsWith(PluginBundleExtension, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                string name = Path.GetFileNameWithoutExtension(bundle);
-                string path = Path.Combine(bundle, "Contents", "MacOS", name + Extension);
-                if (File.Exists(path))
-                    Add(name, path);
-            }
-        }
-    }
-
-    private static IEnumerable<string> Candidates(string name)
-    {
-        foreach (var root in Roots())
-        {
-            yield return root.Kind switch
-            {
-                SearchKind.Folder => Path.Combine(root.Path, name, name + Extension),
-                SearchKind.Flat => Path.Combine(root.Path, name + Extension),
-                SearchKind.Bundle => Path.Combine(root.Path, name + PluginBundleExtension, "Contents", "MacOS", name + Extension),
-                _ => throw new NotSupportedException("Unsupported search kind"),
-            };
-        }
-    }
-
-    private static IEnumerable<SearchRoot> Roots()
-    {
-        yield return new(AppContext.BaseDirectory, SearchKind.Folder);
-        yield return new(AppContext.BaseDirectory, SearchKind.Flat);
-
-        if (OperatingSystem.IsWindows())
-        {
-            foreach (var root in WindowsRoots())
-                yield return root;
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            foreach (var root in MacRoots())
-                yield return root;
-        }
-        else
-        {
-            foreach (var root in LinuxRoots())
-                yield return root;
-        }
-    }
-
-    private static IEnumerable<SearchRoot> WindowsRoots()
-    {
-        foreach (string directory in EnvironmentPluginDirectories())
-            yield return new(directory, SearchKind.Folder);
-
-        if (ParentOfRuntimeDirectory() is { } parent)
-        {
-            yield return new(parent, SearchKind.Folder);
-            yield return new(parent, SearchKind.Flat);
-        }
-
-        string common = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
-        if (!string.IsNullOrEmpty(common))
-            yield return new(Path.Combine(common, "obs-studio", "plugins"), SearchKind.Folder);
-    }
-
-    private static IEnumerable<SearchRoot> LinuxRoots()
-    {
-        foreach (string directory in EnvironmentPluginDirectories())
-            yield return new(directory, SearchKind.Folder);
-
-        if (ParentOfRuntimeDirectory() is { } parent)
-        {
-            yield return new(parent, SearchKind.Folder);
-            yield return new(parent, SearchKind.Flat);
-        }
-
-        foreach (string directory in LinuxSystemPluginDirectories())
-            yield return new(directory, SearchKind.Flat);
-
-        yield return new(Path.Combine(XdgDataHome(), "obs-studio", "plugins"), SearchKind.Folder);
-    }
-
-    private static IEnumerable<SearchRoot> MacRoots()
-    {
-        foreach (string directory in EnvironmentPluginDirectories())
-            yield return new(directory, SearchKind.Bundle);
-
-        string support = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            "Library", "Application Support");
-        yield return new(Path.Combine(support, "obs-studio", "plugins"), SearchKind.Bundle);
-
-        if (MacPluginsDirectory() is { } plugins)
-            yield return new(plugins, SearchKind.Bundle);
     }
 
     private static string? ParentOfRuntimeDirectory()
@@ -251,17 +191,9 @@ internal sealed class OBSharpPluginLocator()
             ".local", "share");
     }
 
-    private static StringComparer NameComparison => OperatingSystem.IsWindows()
-        ? StringComparer.OrdinalIgnoreCase
-        : StringComparer.Ordinal;
+    private sealed record class OBSharpPluginSearchPath(string Path, OBSharpPluginPathKind Kind, bool IsBuiltIn = false);
 
-    private static StringComparer PathComparison => OperatingSystem.IsWindows()
-        ? StringComparer.OrdinalIgnoreCase
-        : StringComparer.Ordinal;
-
-    private readonly record struct SearchRoot(string Path, SearchKind Kind);
-
-    private enum SearchKind
+    private enum OBSharpPluginPathKind
     {
         /// <summary>
         /// <c>&lt;目录&gt;/&lt;插件&gt;/&lt;插件&gt;.cil</c>。

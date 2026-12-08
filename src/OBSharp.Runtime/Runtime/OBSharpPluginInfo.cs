@@ -1,9 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace OBSharp.Runtime;
 
 /// <summary>
 /// 宿主内部跟踪的一个插件。
 /// </summary>
-internal sealed class OBSharpPluginInfo(string name, string path)
+internal sealed class OBSharpPluginInfo(string name, string assemblyPath)
 {
     /// <summary>
     /// 插件列表里的键。
@@ -13,7 +15,12 @@ internal sealed class OBSharpPluginInfo(string name, string path)
     /// <summary>
     /// 插件程序集的绝对路径。
     /// </summary>
-    public string Path { get; set; } = path;
+    public string Path { get; } = assemblyPath;
+
+    /// <summary>
+    /// 插件是否为内置插件。
+    /// </summary>
+    public bool IsBuiltIn { get; init; }
 
     /// <summary>
     /// 当前状态。
@@ -42,12 +49,12 @@ internal sealed class OBSharpPluginInfo(string name, string path)
     /// <summary>
     /// 插件自报的名称。
     /// </summary>
-    public string? Title
+    [AllowNull]
+    public string Title
     {
         get => field ?? Name;
         private set;
     }
-
 
     /// <summary>
     /// 插件自报的描述。

@@ -28,6 +28,7 @@ internal sealed partial class PluginManagerPanel
     private const int CardGap = 4;
 
     private readonly OBSharpPluginManager _manager;
+    private readonly OBSharpPluginRegister _register;
     private readonly ILogger<PluginManagerPanel> _logger;
     private readonly QBoxLayout _root;
     private readonly QScrollArea _scroll;
@@ -38,9 +39,10 @@ internal sealed partial class PluginManagerPanel
 
     private bool _detached;
 
-    public PluginManagerPanel(OBSharpPluginManager manager, ILogger<PluginManagerPanel> logger)
+    public PluginManagerPanel(OBSharpPluginManager manager, OBSharpPluginRegister register, ILogger<PluginManagerPanel> logger)
     {
         _manager = manager;
+        _register = register;
         _logger = logger;
 
         Widget = new(QWidget.Null, QFlags.Zero, ownsHandle: false);
@@ -103,13 +105,13 @@ internal sealed partial class PluginManagerPanel
             _error.SetText(string.Empty);
             _error.Widget.Hide();
 
-            var entries = _manager.GetPlugins();
+            var plugins = _manager.Plugins;
             QWidget content = new(QWidget.Null, QFlags.Zero, ownsHandle: false);
             QVBoxLayout contentLayout = new(content, ownsHandle: false);
             var contentBox = contentLayout.As<QBoxLayout>();
             contentLayout.As<QLayout>().SetContentsMargins(0, 0, 0, 0);
 
-            if (entries.Count is 0)
+            if (plugins.Count is 0)
             {
                 UiLabel empty = new(Resource.EmptyList, content);
                 empty.SetWordWrap(true);
@@ -117,12 +119,12 @@ internal sealed partial class PluginManagerPanel
             }
             else
             {
-                for (int i = 0; i < entries.Count; i++)
+                for (int i = 0; i < plugins.Count; i++)
                 {
                     if (i > 0)
                         contentBox.AddWidget(CreateSpacer(content, 0, CardGap), 0, QFlags.Zero);
 
-                    var card = BuildCard(content, entries[i]);
+                    var card = BuildCard(content, plugins[i]);
                     _cards.Add(card);
                     contentBox.AddWidget(card.Row.As<QWidget>(), 0, QFlags.Zero);
                 }
@@ -160,7 +162,7 @@ internal sealed partial class PluginManagerPanel
         }
     }
 
-    private static PluginCard BuildCard(QWidget parent, OBSharpPluginEntry entry)
+    private PluginCard BuildCard(QWidget parent, OBSharpPluginInfo plugin)
     {
         QFrame row = new(parent, QFlags.Zero, ownsHandle: false);
         row.SetFrameShape(6);
@@ -174,11 +176,11 @@ internal sealed partial class PluginManagerPanel
         var textBox = textColumn.As<QBoxLayout>();
         textColumn.As<QLayout>().SetContentsMargins(0, 0, 0, 0);
 
-        UiLabel title = new(entry.DisplayName ?? entry.Name, text);
+        UiLabel title = new(plugin.Title, text);
         title.SetWordWrap(false);
         textBox.AddWidget(title.Widget, 0, QFlags.Zero);
 
-        string? detail = DetailText(entry);
+        string? detail = plugin.Description;
         if (!string.IsNullOrEmpty(detail))
         {
             UiLabel subtitle = new(detail, text);
@@ -189,7 +191,7 @@ internal sealed partial class PluginManagerPanel
         rowBox.AddWidget(text, 1, QFlags.Zero);
 
         QAbstractButton? toggle = null;
-        if (entry.IsBuiltIn)
+        if (plugin.IsBuiltIn)
         {
             UiLabel badge = new(Resource.BuiltInBadge, row.As<QWidget>());
             rowBox.AddWidget(badge.Widget, 0, QFlags.Zero);
@@ -197,23 +199,12 @@ internal sealed partial class PluginManagerPanel
         else
         {
             QCheckBox checkBox = new(row.As<QWidget>(), ownsHandle: false);
-            checkBox.As<QAbstractButton>().SetChecked(entry.Enabled);
+            checkBox.As<QAbstractButton>().SetChecked(_register.IsEnabled(plugin.Name));
             rowBox.AddWidget(checkBox.As<QWidget>(), 0, QFlags.Zero);
             toggle = checkBox.As<QAbstractButton>();
         }
 
-        return new(entry, row, toggle);
-    }
-
-    private static string? DetailText(OBSharpPluginEntry entry)
-    {
-        if (entry.DisplayName is null)
-            return null;
-
-        if (!string.IsNullOrWhiteSpace(entry.Description))
-            return entry.Description;
-
-        return string.Equals(entry.Name, entry.DisplayName, StringComparison.Ordinal) ? null : entry.Name;
+        return new(plugin, row, toggle);
     }
 
     private static QWidget CreateSpacer(QWidget parent, int width, int height)
@@ -236,18 +227,18 @@ internal sealed partial class PluginManagerPanel
                 continue;
 
             bool desired = toggle.IsChecked;
-            if (desired == card.Entry.Enabled)
+            if (desired == _register.IsEnabled(card.Plugin.Name))
                 continue;
 
             try
             {
-                if (!_manager.SetEnabled(card.Entry.Name, desired))
-                    failures.Add(card.Entry.Name);
+                if (!_manager.SetEnabled(card.Plugin, desired))
+                    failures.Add(card.Plugin.Name);
             }
             catch (Exception ex)
             {
-                LogSaveFailed(ex, card.Entry.Name);
-                failures.Add(card.Entry.Name);
+                LogSaveFailed(ex, card.Plugin.Name);
+                failures.Add(card.Plugin.Name);
             }
 
             // 保存过程中如果本插件被卸载，窗口已经 Detach，不能再访问界面。
@@ -290,7 +281,7 @@ internal sealed partial class PluginManagerPanel
     [LoggerMessage(LogLevel.Error, "Failed to refresh the plugin manager panel")]
     private partial void LogRefreshFailed(Exception exception);
 
-    private sealed record class PluginCard(OBSharpPluginEntry Entry, QFrame Row, QAbstractButton? Toggle);
+    private sealed record class PluginCard(OBSharpPluginInfo Plugin, QFrame Row, QAbstractButton? Toggle);
 
     private sealed class UiButton
     {

@@ -61,7 +61,7 @@ internal sealed partial class OBSharpHost(
         try
         {
             LogLifecycleBegin("PostLoad", pluginManager.Plugins.Count);
-            pluginManager.CanLoadedAll = true;
+            pluginManager.IsLoaded = true;
             LogCanLoadedAllSet();
             pluginManager.InvokeAll(static i => i.PostLoad());
             LogLifecycleEnd("PostLoad", "ok");

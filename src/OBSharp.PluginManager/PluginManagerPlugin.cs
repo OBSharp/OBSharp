@@ -1,9 +1,9 @@
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 using OBSharp.PluginManager.Resources;
-using OBSharp.Runtime;
 
 namespace OBSharp.PluginManager;
 
@@ -13,48 +13,40 @@ namespace OBSharp.PluginManager;
 /// <remarks>
 /// 由宿主通过依赖注入创建；插件自身的依赖容器负责创建其余全部对象。
 /// </remarks>
-public sealed partial class PluginManagerPlugin(ObsPluginInfo info, IServiceProvider serviceProvider) : ObsPlugin(info)
+public sealed partial class PluginManagerPlugin(ILogger<PluginManagerPlugin> logger, IServiceProvider serviceProvider) : IOBSharpPlugin
 {
-    private ILogger<PluginManagerPlugin> _logger = default!;
-    private IHost? _app;
     private PluginManagerToolsMenu? _menu;
     private PluginManagerWindow? _window;
 
-    public override string Name => Resource.PluginName;
+    public string Name => Resource.PluginName;
 
-    public override string? Description => Resource.PluginDescription;
+    public string? Description => Resource.PluginDescription;
 
-    public override bool Load()
+    public static void Initialize(IHostApplicationBuilder builder)
     {
-        var builder = CreateBuilder("PluginManager");
+        builder.Services
+            .AddOptions<PluginManagerOptions>()
+            .Configure(options => options.MenuTitle = Resource.PluginName);
 
-        builder.Services.AddSingleton(_ => serviceProvider.GetRequiredService<OBSharpPluginManager>());
-        builder.Services.AddPluginManager(Resource.PluginName);
+        builder.Services.AddSingleton<PluginManagerToolsMenu>();
+        builder.Services.AddTransient<PluginManagerWindow>();
+        builder.Services.AddTransient<PluginManagerPanel>();
+    }
 
-        _app = builder.Build();
 
-        // 窗口在关闭时用宿主停止自身的后台服务，因此把它也注册到容器里。
-        builder.Services.AddSingleton(_app);
-
-        _logger = _app.Services.GetRequiredService<ILogger<PluginManagerPlugin>>();
-
+    public bool Load()
+    {
         LogLoadStarting();
         return true;
     }
 
-    public override void PostLoad()
+    public void PostLoad()
     {
         try
         {
-            if (_app is null)
-                throw new InvalidOperationException("Application is not initialized.");
-
-            // 菜单项句柄由与宿主关联的菜单对象在 Register() 时取得，因此只有宿主启动后才注册菜单项。
-            _menu = _app.Services.GetRequiredService<PluginManagerToolsMenu>();
+            _menu = serviceProvider.GetRequiredService<PluginManagerToolsMenu>();
             _menu.ShowRequested += OnShowRequested;
-
-            // 不应等待，否则会造成阻塞
-            _ = _app.StartAsync().ContinueWith(_ => _menu.Register(), TaskScheduler.Default);
+            _menu.Register();
         }
         catch (Exception ex)
         {
@@ -62,7 +54,7 @@ public sealed partial class PluginManagerPlugin(ObsPluginInfo info, IServiceProv
         }
     }
 
-    public override void Unload()
+    public void Unload()
     {
         try
         {
@@ -75,9 +67,6 @@ public sealed partial class PluginManagerPlugin(ObsPluginInfo info, IServiceProv
 
             _window?.Dispose();
             _window = null;
-
-            _app?.StopAsync();
-            _app = null;
         }
         catch (Exception ex)
         {
@@ -89,10 +78,7 @@ public sealed partial class PluginManagerPlugin(ObsPluginInfo info, IServiceProv
     {
         try
         {
-            if (_app is null)
-                throw new InvalidOperationException("Application is not initialized.");
-
-            _window ??= _app.Services.GetRequiredService<PluginManagerWindow>();
+            _window ??= serviceProvider.GetRequiredService<PluginManagerWindow>();
             _window.Show();
         }
         catch (Exception ex)
@@ -104,7 +90,7 @@ public sealed partial class PluginManagerPlugin(ObsPluginInfo info, IServiceProv
     [LoggerMessage(LogLevel.Debug, "PluginManager: loaded")]
     private partial void LogLoadStarting();
 
-    [LoggerMessage(LogLevel.Error, "PluginManager: failed to register the tools menu item")]
+    [LoggerMessage(LogLevel.Error, "PluginManager: failed to initialize")]
     private partial void LogLoadFailed(Exception exception);
 
     [LoggerMessage(LogLevel.Error, "PluginManager: failed to open the window")]
