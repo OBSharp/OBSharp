@@ -15,12 +15,12 @@ namespace OBSharp.PluginManager;
 /// 插件管理器的面板内容：插件列表与保存、不保存操作。
 /// </summary>
 /// <remarks>
-/// 界面全部使用 Qt / OBS 主题的默认样式，不在这里写任何自定义 QSS。
+/// 由依赖注入容器为每个窗口单独创建，随窗口一起销毁；界面全部使用 Qt / OBS 主题的默认样式，不在这里写任何自定义 QSS。
 /// </remarks>
 [SuppressMessage(
     "Design",
     "CA1001:Types that own disposable fields should be disposable",
-    Justification = "Qt 控件由窗口释放。")]
+    Justification = "Qt 控件归面板根控件所有，根控件由窗口在关闭时析构。")]
 internal sealed partial class PluginManagerPanel
 {
     private static readonly CompositeFormat SaveFailedFormat = CompositeFormat.Parse(Resource.SaveFailedFormat);
@@ -36,8 +36,6 @@ internal sealed partial class PluginManagerPanel
     private readonly UiButton _dontSaveButton;
     private readonly UiLabel _error;
     private readonly List<PluginCard> _cards = [];
-
-    private bool _detached;
 
     public PluginManagerPanel(OBSharpPluginManager manager, OBSharpPluginRegister register, ILogger<PluginManagerPanel> logger)
     {
@@ -75,6 +73,8 @@ internal sealed partial class PluginManagerPanel
         _root.AddWidget(_error.Widget, 0, QFlags.Zero);
         _root.AddWidget(_scroll.As<QWidget>(), 1, QFlags.Zero);
         _root.AddWidget(footer, 0, QFlags.Zero);
+
+        Refresh();
     }
 
     /// <summary>
@@ -88,19 +88,57 @@ internal sealed partial class PluginManagerPanel
     public event EventHandler? CloseRequested;
 
     /// <summary>
-    /// 重新从宿主读取插件列表并重建界面。
+    /// 把面板挂到指定的父控件下。
     /// </summary>
-    public void Refresh()
+    /// <remarks>
+    /// 面板创建时没有父控件，必须被窗口接纳才能随窗口一起释放。
+    /// </remarks>
+    /// <param name="parent">容纳面板的父控件。</param>
+    public void SetParent(QWidget parent) => Widget.SetParent(parent);
+
+    private void OnSaveClicked(object? sender, QAbstractButtonClickedEventArgs e)
+    {
+        List<string> failures = [];
+
+        foreach (var card in _cards)
+        {
+            if (card.Toggle is not { } toggle)
+                continue;
+
+            bool desired = toggle.IsChecked;
+            if (desired == _register.IsEnabled(card.Plugin.Name))
+                continue;
+
+            try
+            {
+                if (!_manager.SetEnabled(card.Plugin, desired))
+                    failures.Add(card.Plugin.Name);
+            }
+            catch (Exception ex)
+            {
+                LogSaveFailed(ex, card.Plugin.Name);
+                failures.Add(card.Plugin.Name);
+            }
+        }
+
+        if (failures.Count is not 0)
+        {
+            ShowError(string.Format(
+                CultureInfo.CurrentCulture,
+                SaveFailedFormat,
+                string.Join(", ", failures)));
+            return;
+        }
+
+        CloseRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnDontSaveClicked(object? sender, QAbstractButtonClickedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
+
+    private void Refresh()
     {
         try
         {
-            if (_detached)
-            {
-                _detached = false;
-                _saveButton.Subscribe();
-                _dontSaveButton.Subscribe();
-            }
-
             _cards.Clear();
             _error.SetText(string.Empty);
             _error.Widget.Hide();
@@ -136,29 +174,6 @@ internal sealed partial class PluginManagerPanel
         catch (Exception ex)
         {
             LogRefreshFailed(ex);
-        }
-    }
-
-    /// <summary>
-    /// 隐藏界面并断开界面上的信号连接。
-    /// </summary>
-    public void Detach()
-    {
-        if (_detached)
-            return;
-
-        _detached = true;
-
-        try
-        {
-            _cards.Clear();
-            _saveButton.Unsubscribe();
-            _dontSaveButton.Unsubscribe();
-            Widget.Hide();
-        }
-        catch (Exception ex)
-        {
-            LogDetachFailed(ex);
         }
     }
 
@@ -214,66 +229,11 @@ internal sealed partial class PluginManagerPanel
         return spacer;
     }
 
-    private void OnSaveClicked(object? sender, QAbstractButtonClickedEventArgs e)
-    {
-        if (_detached)
-            return;
-
-        List<string> failures = [];
-
-        foreach (var card in _cards)
-        {
-            if (card.Toggle is not { } toggle)
-                continue;
-
-            bool desired = toggle.IsChecked;
-            if (desired == _register.IsEnabled(card.Plugin.Name))
-                continue;
-
-            try
-            {
-                if (!_manager.SetEnabled(card.Plugin, desired))
-                    failures.Add(card.Plugin.Name);
-            }
-            catch (Exception ex)
-            {
-                LogSaveFailed(ex, card.Plugin.Name);
-                failures.Add(card.Plugin.Name);
-            }
-
-            // 保存过程中如果本插件被卸载，窗口已经 Detach，不能再访问界面。
-            if (_detached)
-                return;
-        }
-
-        if (failures.Count is not 0)
-        {
-            ShowError(string.Format(
-                CultureInfo.CurrentCulture,
-                SaveFailedFormat,
-                string.Join(", ", failures)));
-            return;
-        }
-
-        CloseRequested?.Invoke(this, EventArgs.Empty);
-    }
-
-    private void OnDontSaveClicked(object? sender, QAbstractButtonClickedEventArgs e)
-    {
-        if (_detached)
-            return;
-
-        CloseRequested?.Invoke(this, EventArgs.Empty);
-    }
-
     private void ShowError(string message)
     {
         _error.SetText(message);
         _error.Widget.Show();
     }
-
-    [LoggerMessage(LogLevel.Warning, "Failed to detach the plugin manager panel")]
-    private partial void LogDetachFailed(Exception exception);
 
     [LoggerMessage(LogLevel.Error, "Failed to save plugin state for {PluginName}")]
     private partial void LogSaveFailed(Exception exception, string pluginName);
@@ -286,38 +246,16 @@ internal sealed partial class PluginManagerPanel
     private sealed class UiButton
     {
         private readonly QAbstractButton _button;
-        private readonly EventHandler<QAbstractButtonClickedEventArgs> _handler;
-        private bool _subscribed;
 
         public UiButton(string text, QWidget parent, EventHandler<QAbstractButtonClickedEventArgs> handler)
         {
-            _handler = handler;
-
             QPushButton button = new(text, parent, ownsHandle: false);
             Widget = button.As<QWidget>();
             _button = button.As<QAbstractButton>();
-            Subscribe();
+            _button.Clicked += handler;
         }
 
         public QWidget Widget { get; }
-
-        public void Subscribe()
-        {
-            if (_subscribed)
-                return;
-
-            _button.Clicked += _handler;
-            _subscribed = true;
-        }
-
-        public void Unsubscribe()
-        {
-            if (!_subscribed)
-                return;
-
-            _button.Clicked -= _handler;
-            _subscribed = false;
-        }
     }
 
     [SuppressMessage(

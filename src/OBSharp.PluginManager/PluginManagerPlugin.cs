@@ -16,7 +16,6 @@ namespace OBSharp.PluginManager;
 public sealed partial class PluginManagerPlugin(ILogger<PluginManagerPlugin> logger, IServiceProvider serviceProvider) : IOBSharpPlugin
 {
     private PluginManagerToolsMenu? _menu;
-    private PluginManagerWindow? _window;
 
     public string Name => Resource.PluginName;
 
@@ -64,13 +63,15 @@ public sealed partial class PluginManagerPlugin(ILogger<PluginManagerPlugin> log
                 _menu.Unregister();
                 _menu = null;
             }
-
-            _window?.Dispose();
-            _window = null;
         }
         catch (Exception ex)
         {
             LogUnloadFailed(ex);
+        }
+        finally
+        {
+            // 共享的零值 QFlags 属于进程级资源，插件卸载后再没有使用者，这里统一释放。
+            QFlagsExtensions.Release();
         }
     }
 
@@ -78,8 +79,7 @@ public sealed partial class PluginManagerPlugin(ILogger<PluginManagerPlugin> log
     {
         try
         {
-            _window ??= serviceProvider.GetRequiredService<PluginManagerWindow>();
-            _window.Show();
+            serviceProvider.GetRequiredService<PluginManagerWindow>().Show();
         }
         catch (Exception ex)
         {
