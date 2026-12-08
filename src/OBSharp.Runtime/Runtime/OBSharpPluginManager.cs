@@ -1,4 +1,8 @@
+using System.Reflection;
+
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace OBSharp.Runtime;
@@ -8,9 +12,9 @@ namespace OBSharp.Runtime;
 /// </summary>
 internal sealed partial class OBSharpPluginManager(
     OBSharpPluginRegister register,
+    IHostEnvironment environment,
     ILogger<OBSharpPluginManager> logger,
-    ILoggerFactory loggerFactory,
-    IServiceProvider serviceProvider)
+    ILoggerFactory loggerFactory)
 {
     private readonly Lock _lock = new();
 
@@ -219,7 +223,7 @@ internal sealed partial class OBSharpPluginManager(
     /// <summary>
     /// 对所有已加载的插件执行一次回调。
     /// </summary>
-    internal void InvokeAll(Action<ObsPlugin> action)
+    internal void InvokeAll(Action<IOBSharpPlugin> action)
     {
         var snapshot = Snapshot();
 
@@ -340,7 +344,7 @@ internal sealed partial class OBSharpPluginManager(
             var exported = asm.ExportedTypes.ToList();
             LogLoadScanningTypes(exported.Count);
 
-            var type = exported.FirstOrDefault(i => typeof(ObsPlugin).IsAssignableFrom(i) && !i.IsAbstract);
+            var type = exported.FirstOrDefault(i => typeof(IOBSharpPlugin).IsAssignableFrom(i) && !i.IsAbstract);
             if (type is null)
             {
                 LogPluginTypeNotFound(pluginInfo.Path);
@@ -350,35 +354,46 @@ internal sealed partial class OBSharpPluginManager(
 
             LogLoadTypeFound(type.FullName ?? type.Name);
 
-            LogLoadCreatingInstance(type.FullName ?? type.Name);
-            if (ActivatorUtilities.CreateInstance(serviceProvider, type, new ObsPluginInfo(pluginFolder)) is not ObsPlugin plugin)
+            // Create Application builder
+            ConfigurationManager configuration = new();
+            configuration.AddJsonFile(Path.Combine(pluginFolder, "appsettings.json"), optional: true);
+            configuration.AddJsonFile(Path.Combine(pluginFolder, $"appsettings.{environment.EnvironmentName}.json"), optional: true);
+            var builder = Host.CreateEmptyApplicationBuilder(new()
             {
-                LogPluginLoadError(pluginInfo.Path, type);
-                pluginInfo.Status = OBSharpPluginStatus.Failed;
-                return false;
-            }
+                DisableDefaults = true,
+                Args = null,
+                Configuration = configuration,
+                EnvironmentName = environment.EnvironmentName,
+                ApplicationName = pluginInfo.Name,
+                ContentRootPath = pluginFolder,
+            });
+            builder.Logging.AddProvider(new ObsLoggerProvider(builder.Environment.ApplicationName));
+            builder.Services.AddSingleton(type);
+            builder.Services.AddSingleton(typeof(IOBSharpPlugin), provider => ActivatorUtilities.GetServiceOrCreateInstance(provider, type));
+            builder.Services.AddHostedService(provider => provider.GetRequiredService<IOBSharpPlugin>());
+            InitializeBuilderMethod.MakeGenericMethod(type).Invoke(null, [builder]);
+
+            var app = builder.Build();
+
+            LogLoadCreatingInstance(type.FullName ?? type.Name);
+            pluginInfo.Instance = app.Services.GetRequiredService<IOBSharpPlugin>();
 
             LogLoadCallingLoad(type.FullName ?? type.Name);
-
-            if (!plugin.Load())
+            if (!pluginInfo.Instance.Load())
             {
                 LogLoadReturnedFalse(pluginInfo.Path);
-                pluginInfo.Instance = plugin;
                 pluginInfo.Exception = null;
                 pluginInfo.Status = OBSharpPluginStatus.Failed;
                 return false;
             }
 
-            pluginInfo.Title = plugin.Name;
-            pluginInfo.Description = plugin.Description;
-            pluginInfo.Instance = plugin;
             pluginInfo.Status = OBSharpPluginStatus.Loaded;
             LogLoadSucceeded(pluginInfo.Path, pluginInfo.Title);
 
             if (CanLoadedAll)
             {
                 LogLoadCallingPostLoad(pluginInfo.Title ?? pluginInfo.Name);
-                plugin.PostLoad();
+                pluginInfo.Instance.PostLoad();
             }
             else
             {
@@ -395,6 +410,13 @@ internal sealed partial class OBSharpPluginManager(
             return false;
         }
     }
+
+    private static MethodInfo InitializeBuilderMethod => field
+        ??= typeof(OBSharpPluginManager).GetMethod(nameof(InitializeBuilder), BindingFlags.Static | BindingFlags.NonPublic)
+        ?? throw new InvalidOperationException("Failed to get InitializeBuilder method.");
+
+    private static void InitializeBuilder<T>(IHostApplicationBuilder builder) where T : IOBSharpPlugin
+        => T.Initialize(builder);
 
     /// <summary>
     /// 卸载一个插件。

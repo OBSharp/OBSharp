@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace OBSharp;
+namespace OBSharp.Runtime;
 
 /// <summary>
 /// OBS 日志提供程序。

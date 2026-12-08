@@ -7,7 +7,7 @@ using OBSharp.Interop.OBS;
 
 using ObsLogLevel = OBSharp.Interop.OBS.Log;
 
-namespace OBSharp;
+namespace OBSharp.Runtime;
 
 /// <summary>
 /// OBS 日志桥接器。
@@ -27,12 +27,12 @@ internal sealed class ObsLogger(string pluginId, string categoryName, IExternalS
     {
         var obsLogLevel = logLevel switch
         {
-            LogLevel.Trace => (ObsLogLevel)500,
+            LogLevel.Trace => ObsLogLevel.Debug,
             LogLevel.Debug => ObsLogLevel.Debug,
             LogLevel.Information => ObsLogLevel.Info,
             LogLevel.Warning => ObsLogLevel.Warning,
             LogLevel.Error => ObsLogLevel.Error,
-            LogLevel.Critical => (ObsLogLevel)50,
+            LogLevel.Critical => ObsLogLevel.Error,
             _ => (ObsLogLevel)0,
         };
 

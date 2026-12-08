@@ -15,18 +15,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="OBSharp.Runtime" />
-  </ItemGroup>
-
-  <ItemGroup>
     <None Include="build\**\*" Pack="true" PackagePath="build\" />
     <None Include="build\**\*" Pack="true" PackagePath="buildMultiTargeting\" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Hosting" />
-    <PackageReference Include="OBSharp.Interop.OBS" />
-    <PackageReference Include="OBSharp.Interop.Qt" />
   </ItemGroup>
 
   <!-- 引用程序集在构建后才存在于 obj 里，因此在 _GetPackageFiles 之前才登记，避免在干净环境
