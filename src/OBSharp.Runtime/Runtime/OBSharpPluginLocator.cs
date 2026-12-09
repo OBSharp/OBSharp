@@ -71,6 +71,8 @@ internal sealed class OBSharpPluginLocator()
     /// </summary>
     public static IEnumerable<OBSharpPluginInfo> Discover()
     {
+        HashSet<string> discoveredPaths = [with(PathComparison)];
+
         foreach (var root in SearchPaths())
         {
             if (!Directory.Exists(root.Path))
@@ -85,7 +87,11 @@ internal sealed class OBSharpPluginLocator()
                         string path = Path.Combine(subdirectory, name + Extension);
                         if (File.Exists(path))
                         {
-                            yield return new(name, path)
+                            string fullPath = Path.GetFullPath(path);
+                            if (!discoveredPaths.Add(fullPath))
+                                continue;
+
+                            yield return new(name, fullPath)
                             {
                                 IsBuiltIn = root.IsBuiltIn
                             };
@@ -97,7 +103,11 @@ internal sealed class OBSharpPluginLocator()
                 case OBSharpPluginPathKind.Flat:
                     foreach (string file in Directory.EnumerateFiles(root.Path, "*" + Extension, SearchOption.TopDirectoryOnly))
                     {
-                        yield return new(Path.GetFileNameWithoutExtension(file), file)
+                        string fullPath = Path.GetFullPath(file);
+                        if (!discoveredPaths.Add(fullPath))
+                            continue;
+
+                        yield return new(Path.GetFileNameWithoutExtension(file), fullPath)
                         {
                             IsBuiltIn = root.IsBuiltIn
                         };
@@ -115,7 +125,11 @@ internal sealed class OBSharpPluginLocator()
                         string path = Path.Combine(bundle, "Contents", "MacOS", name + Extension);
                         if (File.Exists(path))
                         {
-                            yield return new(name, path)
+                            string fullPath = Path.GetFullPath(path);
+                            if (!discoveredPaths.Add(fullPath))
+                                continue;
+
+                            yield return new(name, fullPath)
                             {
                                 IsBuiltIn = root.IsBuiltIn
                             };
@@ -128,6 +142,10 @@ internal sealed class OBSharpPluginLocator()
             }
         }
     }
+
+    private static StringComparer PathComparison => OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase
+        : StringComparer.Ordinal;
 
     private static string? ParentOfRuntimeDirectory()
     {
