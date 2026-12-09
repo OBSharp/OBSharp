@@ -28,9 +28,9 @@
       },
       "OBSharp.Interop.OBS": {
         "type": "Direct",
-        "requested": "[0.0.1-alpha.6, )",
-        "resolved": "0.0.1-alpha.6",
-        "contentHash": "yLq/Cyh5jLQvu60SvCFG0ZIIt4nL7jevDAsEy3Ti9CSK6/xQIj2MAjhXbXK0rnroRLSK5ursefLududIuZjCpg=="
+        "requested": "[0.0.1-alpha.7, )",
+        "resolved": "0.0.1-alpha.7",
+        "contentHash": "a8Tvwz+VSJDkUqmlhG2GWGvaId9mk33zu4NgvX+41ASnGLROV6hYST7GiJ+H+LbLgARPD7EcmSIO6FHDY9XxLA=="
       },
       "OBSharp.Interop.Qt": {
         "type": "Direct",
@@ -189,11 +189,7 @@
         "contentHash": "lKore9DXE1q8o6ss6/M7++xBpn2FMS0axaAypBspYLqY5OT1ZRPLzFGwF18l61aXfXTPpwkx5tYh4zMUHoAv/g=="
       },
       "obsharp.sdk": {
-        "type": "Project",
-        "dependencies": {
-          "OBSharp.Interop.OBS": "[0.0.1-alpha.6, )",
-          "OBSharp.Interop.Qt": "[0.0.1-alpha.7, )"
-        }
+        "type": "Project"
       }
     },
     "net11.0/linux-arm64": {
