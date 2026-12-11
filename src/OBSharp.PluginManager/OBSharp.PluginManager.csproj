@@ -12,12 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="OBSharp.Interop.Qt.runtime.win-x64" Condition="'$(RuntimeIdentifier)' == 'win-x64'" />
-    <PackageReference Include="OBSharp.Interop.Qt.runtime.win-arm64" Condition="'$(RuntimeIdentifier)' == 'win-arm64'" />
-    <PackageReference Include="OBSharp.Interop.Qt.runtime.linux-x64" Condition="'$(RuntimeIdentifier)' == 'linux-x64'" />
-    <PackageReference Include="OBSharp.Interop.Qt.runtime.linux-arm64" Condition="'$(RuntimeIdentifier)' == 'linux-arm64'" />
-    <PackageReference Include="OBSharp.Interop.Qt.runtime.osx-x64" Condition="'$(RuntimeIdentifier)' == 'osx-x64'" />
-    <PackageReference Include="OBSharp.Interop.Qt.runtime.osx-arm64" Condition="'$(RuntimeIdentifier)' == 'osx-arm64'" />
+    <PackageReference Include="OBSharp.Interop.Qt" />
   </ItemGroup>
 
   <ItemGroup>
