@@ -16,9 +16,9 @@
       },
       "OBSharp.Interop.OBS": {
         "type": "Direct",
-        "requested": "[0.0.1-alpha.8, )",
-        "resolved": "0.0.1-alpha.8",
-        "contentHash": "Su7ONtUdFAt2JgpuV3FXXR29NW7pZLduXriFneQ/ft+2ihLkw1IeUxf0qs9GT3l1J8GhLS39CcWmBMupPoqk/Q=="
+        "requested": "[0.0.1-alpha.9, )",
+        "resolved": "0.0.1-alpha.9",
+        "contentHash": "XVdssEicS/2PTrinpM94oLU/6oU6ejkjXfEcEHPeH44Aiq6HYR4KoNg2rdWtefyhbhfP7/3KHpkj+aqls8KXVw=="
       },
       "Shimakaze.HostFxr": {
         "type": "Direct",
