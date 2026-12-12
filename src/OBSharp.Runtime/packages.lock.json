@@ -179,21 +179,21 @@
       "obsharp.sdk": {
         "type": "Project",
         "dependencies": {
-          "OBSharp.Interop.OBS": "[0.0.1-alpha.10, )",
-          "OBSharp.Interop.QT": "[0.0.1-alpha.10, )"
+          "OBSharp.Interop.OBS": "[0.0.1-alpha.11, )",
+          "OBSharp.Interop.QT": "[0.0.1-alpha.11, )"
         }
       },
       "OBSharp.Interop.OBS": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.10, )",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "OA+BGFbUTviRyayVFaXFs6Qq2IjboLNKVRkHHd0yb/DN4FXvMh3vaNC8lDS+5UnfF9MI3NRdbcxnW00WoyUXww=="
+        "requested": "[0.0.1-alpha.11, )",
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "BmMElCjS9Pp6WqItKuTTaflUyaRU36bd5JB5+6NmLgZWKdbefUeNkF7L4eC8q3Qj0cxS9jLSaqVeSTmjnR8K0w=="
       },
       "OBSharp.Interop.Qt": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.10, )",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "pwUuRQHGQb8x2a0UKXXi8gU9mv5wIYNkLyjqMLt1mPaGG+9bc5DVpJl8mC8EWT14ksJaUN6nvX9uFVxTKzJUcA=="
+        "requested": "[0.0.1-alpha.11, )",
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "G180qvgg7QYdTAbBKruEhMBIOMv55mzaTO/W30ZMQMtWuxn44W2Uj4/Z3g0o2XXU1cxt/U0TRcqpeAAVQCBR7w=="
       }
     },
     "net11.0/linux-arm64": {
@@ -204,18 +204,18 @@
       },
       "OBSharp.Interop.Qt": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.10, )",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "pwUuRQHGQb8x2a0UKXXi8gU9mv5wIYNkLyjqMLt1mPaGG+9bc5DVpJl8mC8EWT14ksJaUN6nvX9uFVxTKzJUcA==",
+        "requested": "[0.0.1-alpha.11, )",
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "G180qvgg7QYdTAbBKruEhMBIOMv55mzaTO/W30ZMQMtWuxn44W2Uj4/Z3g0o2XXU1cxt/U0TRcqpeAAVQCBR7w==",
         "dependencies": {
-          "OBSharp.Interop.Qt.runtime.linux-arm64": "0.0.1-alpha.10"
+          "OBSharp.Interop.Qt.runtime.linux-arm64": "0.0.1-alpha.11"
         }
       },
       "OBSharp.Interop.Qt.runtime.linux-arm64": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.10, )",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "qmDWh6S7wSdCSAWU9HDqL9ZwQqX6jWTxq3NzpSfyxl78oZjsBOQaEWReFlofhzk20DyF5b9xF5FlLNxsa+GvdQ=="
+        "requested": "[0.0.1-alpha.11, )",
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "3HE52chdCAgMcIUTOpGCRllqZYUR948SrjWvVRNJHTs0D38MSDe598PqEy3A/qzAMmtijHcZ9bK2OlNpeTGRqQ=="
       }
     },
     "net11.0/linux-x64": {
@@ -226,18 +226,18 @@
       },
       "OBSharp.Interop.Qt": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.10, )",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "pwUuRQHGQb8x2a0UKXXi8gU9mv5wIYNkLyjqMLt1mPaGG+9bc5DVpJl8mC8EWT14ksJaUN6nvX9uFVxTKzJUcA==",
+        "requested": "[0.0.1-alpha.11, )",
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "G180qvgg7QYdTAbBKruEhMBIOMv55mzaTO/W30ZMQMtWuxn44W2Uj4/Z3g0o2XXU1cxt/U0TRcqpeAAVQCBR7w==",
         "dependencies": {
-          "OBSharp.Interop.Qt.runtime.linux-x64": "0.0.1-alpha.10"
+          "OBSharp.Interop.Qt.runtime.linux-x64": "0.0.1-alpha.11"
         }
       },
       "OBSharp.Interop.Qt.runtime.linux-x64": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.10, )",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "dEd98+cGMODWW0MoeRCF7so8wFX9qdoonPSmBESNVHw9m2z0j7GFbnGfEDrXwQxYpijV9PmBrw4vw2X+aXoBsw=="
+        "requested": "[0.0.1-alpha.11, )",
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "GdcLZgPuj8c4Sx4tOJsIpzh/7Qk3ZS7/yRAFrcgjXS3aBsBCTtFQJnzuKEiVYXC5Xu7lUXRBBhuhruYOh8uWgA=="
       }
     },
     "net11.0/osx-arm64": {
@@ -248,18 +248,18 @@
       },
       "OBSharp.Interop.Qt": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.10, )",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "pwUuRQHGQb8x2a0UKXXi8gU9mv5wIYNkLyjqMLt1mPaGG+9bc5DVpJl8mC8EWT14ksJaUN6nvX9uFVxTKzJUcA==",
+        "requested": "[0.0.1-alpha.11, )",
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "G180qvgg7QYdTAbBKruEhMBIOMv55mzaTO/W30ZMQMtWuxn44W2Uj4/Z3g0o2XXU1cxt/U0TRcqpeAAVQCBR7w==",
         "dependencies": {
-          "OBSharp.Interop.Qt.runtime.osx-arm64": "0.0.1-alpha.10"
+          "OBSharp.Interop.Qt.runtime.osx-arm64": "0.0.1-alpha.11"
         }
       },
       "OBSharp.Interop.Qt.runtime.osx-arm64": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.10, )",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "4mWMBsrr8FB1ymskRlA5WrQtGwX8xEjaLHL1GK1KtHy4nh9jARBNunrIeHhWJ9Ezbk3M0Lb2fCqMYDVBMqkt0g=="
+        "requested": "[0.0.1-alpha.11, )",
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "F5r1wuh/DJ1HXfdXK4DMoLf3JFiVQhAKfsS0sPGztuD+XSTTIc88qIsYEMNpmpYhh/ZZ88emx4OOWrcvceyJSw=="
       }
     },
     "net11.0/osx-x64": {
@@ -270,18 +270,18 @@
       },
       "OBSharp.Interop.Qt": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.10, )",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "pwUuRQHGQb8x2a0UKXXi8gU9mv5wIYNkLyjqMLt1mPaGG+9bc5DVpJl8mC8EWT14ksJaUN6nvX9uFVxTKzJUcA==",
+        "requested": "[0.0.1-alpha.11, )",
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "G180qvgg7QYdTAbBKruEhMBIOMv55mzaTO/W30ZMQMtWuxn44W2Uj4/Z3g0o2XXU1cxt/U0TRcqpeAAVQCBR7w==",
         "dependencies": {
-          "OBSharp.Interop.Qt.runtime.osx-x64": "0.0.1-alpha.10"
+          "OBSharp.Interop.Qt.runtime.osx-x64": "0.0.1-alpha.11"
         }
       },
       "OBSharp.Interop.Qt.runtime.osx-x64": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.10, )",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "NDXbYUnkoZJzmMAZp9MKksbzosBPPh4WkTsa3KrGu0EIlehxIz4x05x+Cyed+Pc/kkpDnoVvF/6L7ZqRMrqIlA=="
+        "requested": "[0.0.1-alpha.11, )",
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "6XUShLQ0HIkL1UVpWjV5X1C8kWACnSx4SUqc+GAe4HhOZYLtE+xnAnEzxhVbox0Wh9Pj695jATo6P4W6MQt1Fg=="
       }
     },
     "net11.0/win-arm64": {
@@ -292,18 +292,18 @@
       },
       "OBSharp.Interop.Qt": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.10, )",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "pwUuRQHGQb8x2a0UKXXi8gU9mv5wIYNkLyjqMLt1mPaGG+9bc5DVpJl8mC8EWT14ksJaUN6nvX9uFVxTKzJUcA==",
+        "requested": "[0.0.1-alpha.11, )",
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "G180qvgg7QYdTAbBKruEhMBIOMv55mzaTO/W30ZMQMtWuxn44W2Uj4/Z3g0o2XXU1cxt/U0TRcqpeAAVQCBR7w==",
         "dependencies": {
-          "OBSharp.Interop.Qt.runtime.win-arm64": "0.0.1-alpha.10"
+          "OBSharp.Interop.Qt.runtime.win-arm64": "0.0.1-alpha.11"
         }
       },
       "OBSharp.Interop.Qt.runtime.win-arm64": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.10, )",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "mVkxkcXMS508lhLjlGy3sjE5o+jqvzOeddeK4FYGfr2IbGsiTJGvZbYTF/ors0nM7rk/g00fMr/Zv6w8nYiNow=="
+        "requested": "[0.0.1-alpha.11, )",
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "nHF0tfho6WB/yRbwEfdqxXyRRcyW/Bs1JRstI7ntKf4n7H5zXnyfnz3gkZa4QQBnh8juIX4x8D2AzFIn/V/h5Q=="
       }
     },
     "net11.0/win-x64": {
@@ -314,18 +314,18 @@
       },
       "OBSharp.Interop.Qt": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.10, )",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "pwUuRQHGQb8x2a0UKXXi8gU9mv5wIYNkLyjqMLt1mPaGG+9bc5DVpJl8mC8EWT14ksJaUN6nvX9uFVxTKzJUcA==",
+        "requested": "[0.0.1-alpha.11, )",
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "G180qvgg7QYdTAbBKruEhMBIOMv55mzaTO/W30ZMQMtWuxn44W2Uj4/Z3g0o2XXU1cxt/U0TRcqpeAAVQCBR7w==",
         "dependencies": {
-          "OBSharp.Interop.Qt.runtime.win-x64": "0.0.1-alpha.10"
+          "OBSharp.Interop.Qt.runtime.win-x64": "0.0.1-alpha.11"
         }
       },
       "OBSharp.Interop.Qt.runtime.win-x64": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.10, )",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "iV3oBvlYYKsDAh2PdbuiG7rjGEHia53i9VKnzZbNopjMfi62hYnoOuKWCz7t9rU6OyLySmJB/dWdARkvZZav0A=="
+        "requested": "[0.0.1-alpha.11, )",
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "mgqZqsXW4hOFGzlSngz6u2DG9sRCKsmS0oXxOj8BO+27IBY12mOZ2lH2Lqfp2qgMhIwkHGSHF4BaLPSTG2skjw=="
       }
     }
   }

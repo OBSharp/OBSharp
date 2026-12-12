@@ -68,11 +68,6 @@ public sealed partial class PluginManagerPlugin(ILogger<PluginManagerPlugin> log
         {
             LogUnloadFailed(ex);
         }
-        finally
-        {
-            // 共享的零值 QFlags 属于进程级资源，插件卸载后再没有使用者，这里统一释放。
-            QFlagsExtensions.Release();
-        }
     }
 
     private void OnShowRequested(object? sender, EventArgs e)

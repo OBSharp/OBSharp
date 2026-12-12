@@ -50,8 +50,10 @@ internal sealed partial class PluginManagerPanel
         _root = vertical.As<QBoxLayout>();
         vertical.As<QLayout>().SetContentsMargins(12, 12, 12, 12);
 
-        _scroll = new(Widget, ownsHandle: false);
-        _scroll.SetWidgetResizable(true);
+        _scroll = new(Widget, ownsHandle: false)
+        {
+            WidgetResizable = true
+        };
 
         _error = new(string.Empty, Widget);
         _error.SetWordWrap(true);
@@ -179,8 +181,10 @@ internal sealed partial class PluginManagerPanel
 
     private PluginCard BuildCard(QWidget parent, OBSharpPluginInfo plugin)
     {
-        QFrame row = new(parent, QFlags.Zero, ownsHandle: false);
-        row.SetFrameShape(6);
+        QFrame row = new(parent, QFlags.Zero, ownsHandle: false)
+        {
+            FrameShape = 6
+        };
 
         QHBoxLayout layout = new(row.As<QWidget>(), ownsHandle: false);
         var rowBox = layout.As<QBoxLayout>();
@@ -276,6 +280,6 @@ internal sealed partial class PluginManagerPanel
 
         public void SetText(string text) => _label.SetText(text);
 
-        public void SetWordWrap(bool wordWrap) => _label.SetWordWrap(wordWrap);
+        public void SetWordWrap(bool wordWrap) => _label.WordWrap = wordWrap;
     }
 }
