@@ -3,20 +3,25 @@
   <PropertyGroup>
     <RootNamespace>OBSharp</RootNamespace>
 
-    <!-- 包里只提供引用程序集：插件编译只需要 API 面，实现程序集由宿主提供。
-         IncludeBuildOutput=false 关掉默认的实现程序集打包；包内只有引用程序集，不需要符号包。 -->
+    <!-- 关掉默认 lib/ 实现程序集打包；仅作为编译期契约/开发包 -->
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IncludeSymbols>false</IncludeSymbols>
+    <DevelopmentDependency>true</DevelopmentDependency>
 
-    <!-- NU5131：NuGet 认为「包里有 ref/ 引用程序集，就必须有对应的 lib/ 实现程序集」。
-         本包刻意只有引用程序集（实现程序集在宿主体内），该警告是误报，这里显式关闭。 -->
+    <!-- 刻意只有 ref/ 没有 lib/ 时抑制 NU5131 -->
     <NoWarn>$(NoWarn);NU5131</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="build\**\*" Pack="true" PackagePath="build\" />
     <None Include="build\**\*" Pack="true" PackagePath="buildMultiTargeting\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OBSharp.Interop.OBS" />
+    <PackageReference Include="OBSharp.Interop.QT" />
   </ItemGroup>
 
   <!-- 引用程序集在构建后才存在于 obj 里，因此在 _GetPackageFiles 之前才登记，避免在干净环境

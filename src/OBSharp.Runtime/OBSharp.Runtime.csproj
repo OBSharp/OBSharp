@@ -8,6 +8,7 @@
     <RootNamespace>OBSharp</RootNamespace>
     <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+    <RuntimeIdentifiers>win-x64;win-arm64;linux-x64;linux-arm64;osx-x64;osx-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,8 +17,6 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" />
-    <PackageReference Include="OBSharp.Interop.OBS" />
-    <PackageReference Include="OBSharp.Interop.QT" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(RuntimeIdentifier)' != ''">

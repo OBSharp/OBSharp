@@ -1,12 +1,19 @@
 {
   "version": 2,
   "dependencies": {
-    "net11.0": {},
-    "net11.0/linux-arm64": {},
-    "net11.0/linux-x64": {},
-    "net11.0/osx-arm64": {},
-    "net11.0/osx-x64": {},
-    "net11.0/win-arm64": {},
-    "net11.0/win-x64": {}
+    "net11.0": {
+      "OBSharp.Interop.OBS": {
+        "type": "Direct",
+        "requested": "[0.0.1-alpha.10, )",
+        "resolved": "0.0.1-alpha.10",
+        "contentHash": "OA+BGFbUTviRyayVFaXFs6Qq2IjboLNKVRkHHd0yb/DN4FXvMh3vaNC8lDS+5UnfF9MI3NRdbcxnW00WoyUXww=="
+      },
+      "OBSharp.Interop.Qt": {
+        "type": "Direct",
+        "requested": "[0.0.1-alpha.10, )",
+        "resolved": "0.0.1-alpha.10",
+        "contentHash": "pwUuRQHGQb8x2a0UKXXi8gU9mv5wIYNkLyjqMLt1mPaGG+9bc5DVpJl8mC8EWT14ksJaUN6nvX9uFVxTKzJUcA=="
+      }
+    }
   }
 }
