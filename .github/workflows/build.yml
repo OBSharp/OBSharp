@@ -45,12 +45,15 @@ jobs:
             --password "${{ github.token }}" `
             --store-password-in-clear-text
 
+      - name: 恢复本地工具
+        run: dotnet tool restore
+
       - name: 生成版本文件
         id: gitversion
         run: |
           "### Version Information" >> $env:GITHUB_STEP_SUMMARY
           '```' >> $env:GITHUB_STEP_SUMMARY
-          $Version = dotnet tool exec Shimakaze.GitSemVer --version 0.0.1-preview.1 | ConvertFrom-Json
+          $Version = dotnet tool run gitver | ConvertFrom-Json
           $Version >> $env:GITHUB_STEP_SUMMARY
           '```' >> $env:GITHUB_STEP_SUMMARY
           @"
