@@ -4,15 +4,15 @@
     "net11.0": {
       "OBSharp.Interop.OBS": {
         "type": "Direct",
-        "requested": "[0.0.1-alpha.11, )",
-        "resolved": "0.0.1-alpha.11",
-        "contentHash": "BmMElCjS9Pp6WqItKuTTaflUyaRU36bd5JB5+6NmLgZWKdbefUeNkF7L4eC8q3Qj0cxS9jLSaqVeSTmjnR8K0w=="
+        "requested": "[0.0.1-alpha.12, )",
+        "resolved": "0.0.1-alpha.12",
+        "contentHash": "qaVOWpfOaU33c6fFma3Urq11DIE/ZL+AlY9aG3tvu/eURyGfBbCc/dc25pfU89CFbl7Yhcras6PYtjTWVNkBJw=="
       },
       "OBSharp.Interop.Qt": {
         "type": "Direct",
-        "requested": "[0.0.1-alpha.11, )",
-        "resolved": "0.0.1-alpha.11",
-        "contentHash": "G180qvgg7QYdTAbBKruEhMBIOMv55mzaTO/W30ZMQMtWuxn44W2Uj4/Z3g0o2XXU1cxt/U0TRcqpeAAVQCBR7w=="
+        "requested": "[0.0.1-alpha.12, )",
+        "resolved": "0.0.1-alpha.12",
+        "contentHash": "bqZmFlkiVHxtLDnkTJjSQb2mG4HCeGiIom/2APQ7+uHZ1G1edXeNHll3+2fJtsmf6xyp9HZw5ROa1uBXUfMnvw=="
       }
     }
   }
