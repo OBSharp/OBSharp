@@ -8,8 +8,6 @@ using Microsoft.Extensions.Logging;
 using OBSharp.Interop.OBS;
 using OBSharp.Runtime;
 
-using Host = Microsoft.Extensions.Hosting.Host;
-
 namespace OBSharp;
 
 public static partial class OBSModule
