@@ -9,8 +9,6 @@ internal sealed unsafe class OBSUISynchronizationContext(int uiThreadId) : Synch
 {
     public override void Send(SendOrPostCallback d, object? state)
     {
-        ArgumentNullException.ThrowIfNull(d);
-
         if (Environment.CurrentManagedThreadId == uiThreadId)
         {
             d(state);
@@ -23,11 +21,12 @@ internal sealed unsafe class OBSUISynchronizationContext(int uiThreadId) : Synch
 
     public override void Post(SendOrPostCallback d, object? state)
     {
-        ArgumentNullException.ThrowIfNull(d);
-
         var handle = GCHandle.Alloc(new WorkItem(d, state));
         Obs.QueueTask(TaskType.TASK_UI, &OnUiTask, GCHandle.ToIntPtr(handle), false);
     }
+
+    public override SynchronizationContext CreateCopy()
+        => new OBSUISynchronizationContext(uiThreadId);
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnUiTask(nint param)
