@@ -32,7 +32,7 @@ public static partial class OBSModule
             ApplicationName = "OB#",
             ContentRootPath = dataPath,
         });
-        builder.Logging.AddProvider(new ObsLoggerProvider("OBSharp"));
+        builder.Logging.AddProvider(new OBSLoggerProvider("OBSharp"));
 
         builder.Services.AddSingleton<OBSharpPluginRegister>();
         builder.Services.AddSingleton<OBSharpPluginLocator>();

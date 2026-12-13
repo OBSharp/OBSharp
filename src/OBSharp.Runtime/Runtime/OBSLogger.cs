@@ -12,7 +12,7 @@ namespace OBSharp.Runtime;
 /// <summary>
 /// OBS 日志桥接器。
 /// </summary>
-internal sealed class ObsLogger(string pluginId, string categoryName, IExternalScopeProvider scopes) : ILogger
+internal sealed class OBSLogger(string pluginId, string categoryName, IExternalScopeProvider scopes) : ILogger
 {
     public bool IsEnabled(LogLevel logLevel) => true;
 

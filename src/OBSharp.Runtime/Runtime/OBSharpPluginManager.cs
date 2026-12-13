@@ -182,7 +182,7 @@ internal sealed partial class OBSharpPluginManager(
                 ApplicationName = pluginInfo.Name,
                 ContentRootPath = pluginFolder,
             });
-            builder.Logging.AddProvider(new ObsLoggerProvider(builder.Environment.ApplicationName));
+            builder.Logging.AddProvider(new OBSLoggerProvider(builder.Environment.ApplicationName));
             if (pluginInfo.IsBuiltIn)
             {
                 builder.Services.AddSingleton(register);
