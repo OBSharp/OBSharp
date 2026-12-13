@@ -2,12 +2,6 @@
   "version": 2,
   "dependencies": {
     "net11.0": {
-      "OBSharp.Interop.Qt": {
-        "type": "Direct",
-        "requested": "[0.0.1-alpha.12, )",
-        "resolved": "0.0.1-alpha.12",
-        "contentHash": "bqZmFlkiVHxtLDnkTJjSQb2mG4HCeGiIom/2APQ7+uHZ1G1edXeNHll3+2fJtsmf6xyp9HZw5ROa1uBXUfMnvw=="
-      },
       "Microsoft.Extensions.Configuration": {
         "type": "Transitive",
         "resolved": "11.0.1",
@@ -201,6 +195,12 @@
         "requested": "[0.0.1-alpha.12, )",
         "resolved": "0.0.1-alpha.12",
         "contentHash": "qaVOWpfOaU33c6fFma3Urq11DIE/ZL+AlY9aG3tvu/eURyGfBbCc/dc25pfU89CFbl7Yhcras6PYtjTWVNkBJw=="
+      },
+      "OBSharp.Interop.Qt": {
+        "type": "CentralTransitive",
+        "requested": "[0.0.1-alpha.12, )",
+        "resolved": "0.0.1-alpha.12",
+        "contentHash": "bqZmFlkiVHxtLDnkTJjSQb2mG4HCeGiIom/2APQ7+uHZ1G1edXeNHll3+2fJtsmf6xyp9HZw5ROa1uBXUfMnvw=="
       }
     }
   }

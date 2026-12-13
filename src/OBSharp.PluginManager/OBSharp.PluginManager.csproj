@@ -2,17 +2,14 @@
 
   <PropertyGroup>
     <NeutralLanguage>en</NeutralLanguage>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <Import Project="..\OBSharp.Sdk\build\OBSharp.Sdk.targets" />
 
   <ItemGroup>
-    <ProjectReference Include="..\OBSharp.Runtime\OBSharp.Runtime.csproj" Private="false" />
-    <ProjectReference Include="..\OBSharp.Sdk\OBSharp.Sdk.csproj" Private="false" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="OBSharp.Interop.Qt" />
+    <ProjectReference Include="..\OBSharp.Runtime\OBSharp.Runtime.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\OBSharp.Sdk\OBSharp.Sdk.csproj" Private="false" ExcludeAssets="runtime" />
   </ItemGroup>
 
   <ItemGroup>
