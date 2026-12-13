@@ -16,6 +16,30 @@ internal sealed partial class PluginManagerPanel : IDisposable
 {
     private static readonly CompositeFormat SaveFailedFormat = CompositeFormat.Parse(Resource.SaveFailedFormat);
 
+    private const string SwitchStyleSheet = """
+        QPushButton {
+            min-width: 36px;
+            max-width: 36px;
+            min-height: 20px;
+            max-height: 20px;
+            border-radius: 10px;
+            border: none;
+            background-color: palette(dark);
+            padding: 0px;
+        }
+        QPushButton:checked {
+            background-color: palette(highlight);
+        }
+        """;
+
+    private const string SwitchKnobStyleSheet = """
+        QFrame {
+            border-radius: 7px;
+            border: none;
+            background-color: #ffffff;
+        }
+        """;
+
     private const int CardGap = 4;
 
     private readonly OBSharpPluginManager _manager;
@@ -256,11 +280,43 @@ internal sealed partial class PluginManagerPanel : IDisposable
         }
         else
         {
-            var checkBox = Track(new QCheckBox(rowWidget, ownsHandle: false));
-            toggle = Track(checkBox.As<QAbstractButton>());
-            toggle.SetChecked(_register.IsEnabled(plugin.Name));
-            using var checkWidget = checkBox.As<QWidget>();
-            rowBox.AddWidget(checkWidget, 0, QFlags.Zero);
+            using var switchButton = new QPushButton(string.Empty, rowWidget, ownsHandle: false);
+            toggle = Track(switchButton.As<QAbstractButton>());
+            toggle.SetCheckable(true);
+
+            bool isChecked = _register.IsEnabled(plugin.Name);
+            toggle.SetChecked(isChecked);
+
+            using var switchWidget = switchButton.As<QWidget>();
+            switchWidget.SetStyleSheet(SwitchStyleSheet);
+
+            using var switchLayout = new QHBoxLayout(switchWidget, ownsHandle: false);
+            using (var switchQLayout = switchLayout.As<QLayout>())
+                switchQLayout.SetContentsMargins(3, 3, 3, 3);
+
+            var leftSpacer = CreateSpacer(switchWidget, 16, 14);
+            if (!isChecked)
+                leftSpacer.Hide();
+
+            using var knob = new QFrame(switchWidget, QFlags.Zero, ownsHandle: false);
+            using var knobWidget = knob.As<QWidget>();
+            knobWidget.SetFixedSize(14, 14);
+            knobWidget.SetStyleSheet(SwitchKnobStyleSheet);
+
+            using var switchBox = switchLayout.As<QBoxLayout>();
+            switchBox.AddWidget(leftSpacer, 0, QFlags.Zero);
+            switchBox.AddWidget(knobWidget, 0, QFlags.Zero);
+            switchBox.AddStretch(1);
+
+            toggle.Toggled += (_, _) =>
+            {
+                if (toggle.IsChecked)
+                    leftSpacer.Show();
+                else
+                    leftSpacer.Hide();
+            };
+
+            rowBox.AddWidget(switchWidget, 0, QFlags.Zero);
         }
 
         return new(plugin, row, toggle);
