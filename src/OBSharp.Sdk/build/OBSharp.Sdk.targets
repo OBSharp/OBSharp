@@ -4,4 +4,41 @@
     <TargetExt Condition="'$(DoNotUseTargetExt)' != 'false'">.cil</TargetExt>
   </PropertyGroup>
 
+  <!-- 宿主已提供的程序集，插件构建时无需复制到输出目录 -->
+  <ItemGroup>
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Configuration" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Configuration.Binder" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Configuration.CommandLine" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Configuration.EnvironmentVariables" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Configuration.FileExtensions" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Configuration.Json" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Configuration.UserSecrets" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.DependencyInjection" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Diagnostics" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.FileProviders.Physical" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.FileSystemGlobbing" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Hosting" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Logging" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Logging.Configuration" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Logging.Console" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Logging.Debug" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Logging.EventLog" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Logging.EventSource" />
+    <OBSharpHostAssembly Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <OBSharpHostAssembly Include="OBSharp.Interop.OBS" />
+    <OBSharpHostAssembly Include="OBSharp.Interop.Qt" />
+    <OBSharpHostAssembly Include="OBSharp.Runtime" />
+    <OBSharpHostAssembly Include="OBSharp.Sdk" />
+    <OBSharpHostAssembly Include="System.Diagnostics.EventLog" />
+    <OBSharpHostAssembly Include="System.Diagnostics.EventLog.Messages" />
+  </ItemGroup>
+
+  <Target Name="_ExcludeOBSharpHostAssemblies" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <_OBSharpCopyLocalToRemove Include="@(ReferenceCopyLocalPaths)"
+                                 Condition="'%(ReferenceCopyLocalPaths.Filename)' == '%(OBSharpHostAssembly.Identity)'" />
+      <ReferenceCopyLocalPaths Remove="@(_OBSharpCopyLocalToRemove)" />
+    </ItemGroup>
+  </Target>
+
 </Project>
