@@ -290,13 +290,12 @@ internal sealed partial class PluginManagerPanel : IDisposable
             using var switchWidget = switchButton.As<QWidget>();
             switchWidget.SetStyleSheet(SwitchStyleSheet);
 
-            using var switchLayout = new QHBoxLayout(switchWidget, ownsHandle: false);
-            using (var switchQLayout = switchLayout.As<QLayout>())
-                switchQLayout.SetContentsMargins(3, 3, 3, 3);
+            int currentLeft = isChecked ? 19 : 3;
+            int targetLeft = currentLeft;
 
-            var leftSpacer = CreateSpacer(switchWidget, 16, 14);
-            if (!isChecked)
-                leftSpacer.Hide();
+            var switchLayout = Track(new QHBoxLayout(switchWidget, ownsHandle: false));
+            var switchQLayout = Track(switchLayout.As<QLayout>());
+            switchQLayout.SetContentsMargins(currentLeft, 3, 3, 3);
 
             using var knob = new QFrame(switchWidget, QFlags.Zero, ownsHandle: false);
             using var knobWidget = knob.As<QWidget>();
@@ -304,16 +303,28 @@ internal sealed partial class PluginManagerPanel : IDisposable
             knobWidget.SetStyleSheet(SwitchKnobStyleSheet);
 
             using var switchBox = switchLayout.As<QBoxLayout>();
-            switchBox.AddWidget(leftSpacer, 0, QFlags.Zero);
             switchBox.AddWidget(knobWidget, 0, QFlags.Zero);
             switchBox.AddStretch(1);
 
+            var timer = Track(new QTimer(switchWidget.As<QObject>(), ownsHandle: false));
+            timer.Interval = 16;
+            timer.Timeout += (_, _) =>
+            {
+                if (currentLeft < targetLeft)
+                    currentLeft = Math.Min(currentLeft + 2, targetLeft);
+                else if (currentLeft > targetLeft)
+                    currentLeft = Math.Max(currentLeft - 2, targetLeft);
+
+                switchQLayout.SetContentsMargins(currentLeft, 3, 3, 3);
+
+                if (currentLeft == targetLeft)
+                    timer.Stop();
+            };
+
             toggle.Toggled += (_, _) =>
             {
-                if (toggle.IsChecked)
-                    leftSpacer.Show();
-                else
-                    leftSpacer.Hide();
+                targetLeft = toggle.IsChecked ? 19 : 3;
+                timer.Start();
             };
 
             rowBox.AddWidget(switchWidget, 0, QFlags.Zero);
