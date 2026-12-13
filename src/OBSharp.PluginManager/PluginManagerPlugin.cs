@@ -1,22 +1,21 @@
-
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 using OBSharp.PluginManager.Resources;
+using OBSharp.PluginManager.UI;
 
 namespace OBSharp.PluginManager;
 
 /// <summary>
 /// OB# 插件管理器：在 OBS 工具菜单中提供入口，点击后打开独立的插件管理窗口。
 /// </summary>
-/// <remarks>
-/// 由宿主通过依赖注入创建；插件自身的依赖容器负责创建其余全部对象。
-/// </remarks>
-public sealed partial class PluginManagerPlugin(ILogger<PluginManagerPlugin> logger, IServiceProvider serviceProvider) : IOBSharpPlugin
+public sealed partial class PluginManagerPlugin(
+    ILogger<PluginManagerPlugin> logger,
+    IServiceProvider serviceProvider,
+    IServiceScopeFactory scopeFactory) : IOBSharpPlugin
 {
     private PluginManagerToolsMenu? _menu;
-
     public string Name => Resource.PluginName;
 
     public string? Description => Resource.PluginDescription;
@@ -28,10 +27,9 @@ public sealed partial class PluginManagerPlugin(ILogger<PluginManagerPlugin> log
             .Configure(options => options.MenuTitle = Resource.PluginName);
 
         builder.Services.AddSingleton<PluginManagerToolsMenu>();
-        builder.Services.AddTransient<PluginManagerWindow>();
-        builder.Services.AddTransient<PluginManagerPanel>();
+        builder.Services.AddScoped<PluginManagerWindow>();
+        builder.Services.AddScoped<PluginManagerPanel>();
     }
-
 
     public bool Load()
     {
@@ -72,12 +70,17 @@ public sealed partial class PluginManagerPlugin(ILogger<PluginManagerPlugin> log
 
     private void OnShowRequested(object? sender, EventArgs e)
     {
+        IServiceScope? scope = null;
         try
         {
-            serviceProvider.GetRequiredService<PluginManagerWindow>().Show();
+            scope = scopeFactory.CreateScope();
+            var window = scope.ServiceProvider.GetRequiredService<PluginManagerWindow>();
+            window.Closed += (_, _) => scope.Dispose();
+            window.Show();
         }
         catch (Exception ex)
         {
+            scope?.Dispose();
             LogShowFailed(ex);
         }
     }

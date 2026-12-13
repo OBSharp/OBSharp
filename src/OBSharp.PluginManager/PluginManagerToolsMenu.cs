@@ -1,5 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -11,20 +9,13 @@ namespace OBSharp.PluginManager;
 /// <summary>
 /// OBS「工具」菜单中的插件管理器入口；在菜单被激活时通过 <see cref="ShowRequested"/> 通知订阅者。
 /// </summary>
-/// <remarks>
-/// 由依赖注入容器创建，需要调用 <see cref="Register"/> 才向 OBS 注册菜单项；
-/// <see cref="QAction"/> 只订阅自己的原生信号，从不持有指向本对象的回调，因此本对象被释放后不会被原生侧意外激活。
-/// </remarks>
-[SuppressMessage(
-    "Design",
-    "CA1001:Types that own disposable fields should be disposable",
-    Justification = "菜单项句柄由 OBS 菜单释放。")]
 internal sealed partial class PluginManagerToolsMenu(
     IOptions<PluginManagerOptions> options,
-    ILogger<PluginManagerToolsMenu> logger)
+    ILogger<PluginManagerToolsMenu> logger) : IDisposable
 {
     private QAction? _action;
     private EventHandler<QActionTriggeredEventArgs>? _triggeredHandler;
+    private bool _disposed;
 
     /// <summary>
     /// 菜单项被激活时引发。
@@ -36,6 +27,8 @@ internal sealed partial class PluginManagerToolsMenu(
     /// </summary>
     public void Register()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         if (_action is not null)
             return;
 
@@ -48,7 +41,7 @@ internal sealed partial class PluginManagerToolsMenu(
                 return;
             }
 
-            // 句柄归 OBS 菜单所有；生命周期只取决于本对象，即使菜单项保持可见也不需要额外的取消订阅字段。
+            // 句柄归 OBS 菜单所有，此处仅持有非拥有包装器。
             _action = new(handle, ownsHandle: false);
             _triggeredHandler = OnTriggered;
             _action.Triggered += _triggeredHandler;
@@ -82,9 +75,23 @@ internal sealed partial class PluginManagerToolsMenu(
         {
             LogUnregisterError(ex);
         }
+        finally
+        {
+            action.Dispose();
+        }
     }
 
-    private void OnTriggered(object? sender, QActionTriggeredEventArgs e) => ShowRequested?.Invoke(this, EventArgs.Empty);
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        Unregister();
+    }
+
+    private void OnTriggered(object? sender, QActionTriggeredEventArgs e)
+        => ShowRequested?.Invoke(this, EventArgs.Empty);
 
     [LoggerMessage(LogLevel.Information, "PluginManager: tools menu item registered")]
     private partial void LogRegistered();
