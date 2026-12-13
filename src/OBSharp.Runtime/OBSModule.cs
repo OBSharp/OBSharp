@@ -91,7 +91,9 @@ public static partial class OBSModule
         s_app.Services.GetRequiredService<OBSharpHost>().Unload();
 
         LogUnloadStoppingHost(logger);
-        s_app.StopAsync().Wait();
+        s_app.StopAsync().GetAwaiter().GetResult();
+        s_app.Dispose();
+        s_app = null;
         LogUnloadDone(logger);
     }
 
