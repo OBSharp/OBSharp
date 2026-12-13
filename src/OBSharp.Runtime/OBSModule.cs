@@ -54,7 +54,7 @@ public static partial class OBSModule
         if (s_app is null)
             return 0;
 
-        SynchronizationContext.SetSynchronizationContext(new ObsUISynchronizationContext(Environment.CurrentManagedThreadId));
+        SynchronizationContext.SetSynchronizationContext(new OBSUISynchronizationContext(Environment.CurrentManagedThreadId));
 
         var logger = s_app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("OBSharp.OBSModule");
         LogLoadStarting(logger);

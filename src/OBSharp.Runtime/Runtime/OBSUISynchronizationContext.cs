@@ -5,7 +5,7 @@ using OBSharp.Interop.OBS;
 
 namespace OBSharp.Runtime;
 
-internal sealed unsafe partial class ObsUISynchronizationContext(int uiThreadId) : SynchronizationContext
+internal sealed unsafe class OBSUISynchronizationContext(int uiThreadId) : SynchronizationContext
 {
     public override void Send(SendOrPostCallback d, object? state)
     {
