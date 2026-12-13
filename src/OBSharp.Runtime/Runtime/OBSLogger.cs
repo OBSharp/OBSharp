@@ -12,11 +12,12 @@ namespace OBSharp.Runtime;
 /// <summary>
 /// OBS 日志桥接器。
 /// </summary>
-internal sealed class OBSLogger(string pluginId, string categoryName, IExternalScopeProvider scopes) : ILogger
+internal sealed class OBSLogger(string pluginId, string categoryName, OBSLoggerProvider provider) : ILogger
 {
+    private readonly string _category = categoryName.PadRight(16);
     public bool IsEnabled(LogLevel logLevel) => true;
 
-    public IDisposable BeginScope<TState>(TState state) where TState : notnull => scopes.Push(state);
+    public IDisposable BeginScope<TState>(TState state) where TState : notnull => provider.Scopes.Push(state);
 
     public void Log<TState>(
         LogLevel logLevel,
@@ -50,8 +51,9 @@ internal sealed class OBSLogger(string pluginId, string categoryName, IExternalS
             _ => string.Empty,
         };
 
-        StringBuilder? text = new($"[{pluginId}] {level,-5} {categoryName,-16}: ");
-        scopes.ForEachScope(static (scope, builder) => builder.Append(scope).Append(": "), text);
+        StringBuilder text = new();
+        text.Append('[').Append(pluginId).Append("] ").Append(level).Append(' ').Append(_category).Append(": ");
+        provider.Scopes.ForEachScope(static (scope, builder) => builder.Append(scope).Append(": "), text);
         text.Append(formatter(state, exception));
 
         string line = text.ToString();

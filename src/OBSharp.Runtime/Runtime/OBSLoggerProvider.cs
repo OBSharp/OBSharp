@@ -9,9 +9,11 @@ internal sealed class OBSLoggerProvider(string pluginId) : ILoggerProvider, ISup
 {
     private IExternalScopeProvider _scopes = new LoggerExternalScopeProvider();
 
+    internal IExternalScopeProvider Scopes => _scopes;
+
     public void SetScopeProvider(IExternalScopeProvider scopeProvider) => _scopes = scopeProvider;
 
-    public ILogger CreateLogger(string categoryName) => new OBSLogger(pluginId, categoryName, _scopes);
+    public ILogger CreateLogger(string categoryName) => new OBSLogger(pluginId, categoryName, this);
 
     public void Dispose()
     {
