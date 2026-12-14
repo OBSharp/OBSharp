@@ -162,8 +162,8 @@
       "obsharp.sdk": {
         "type": "Project",
         "dependencies": {
-          "OBSharp.Interop.OBS": "[0.0.1-alpha.13, )",
-          "OBSharp.Interop.QT": "[0.0.1-alpha.13, )"
+          "OBSharp.Interop.OBS": "[0.0.1-alpha.14, )",
+          "OBSharp.Interop.QT": "[0.0.1-alpha.14, )"
         }
       },
       "Microsoft.Extensions.Hosting": {
@@ -192,15 +192,15 @@
       },
       "OBSharp.Interop.OBS": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.13, )",
-        "resolved": "0.0.1-alpha.13",
-        "contentHash": "Tc5iwss2dxKQU/LCFLYauWT+e4ELydfysqcMXVS4eBy3tNADaU7WI9Ln0EXpBsMxjDo3l+FlfZMAAyTstwym0w=="
+        "requested": "[0.0.1-alpha.14, )",
+        "resolved": "0.0.1-alpha.14",
+        "contentHash": "GKu92YxT/WvwPiK8A+nw+4WcOLRiDZ56Dd3bQHa97hYlwcni0EeY41hMDkvqiKbtElDC5FegaKmgeYLvoYe4GA=="
       },
       "OBSharp.Interop.Qt": {
         "type": "CentralTransitive",
-        "requested": "[0.0.1-alpha.13, )",
-        "resolved": "0.0.1-alpha.13",
-        "contentHash": "QBZ7W1d4Q8/4CFYek4EG2dhJUrh2CYCSmOvf5pbdvGnPwlmCw2tXmTPWZgAkEXKE3FkQEKUuah8bWTyXmmP0hg=="
+        "requested": "[0.0.1-alpha.14, )",
+        "resolved": "0.0.1-alpha.14",
+        "contentHash": "QhulXnbgnAdPuJkqXXof/zXbmB1GgaiafNvZTii66wblUcfaJO4RFk12SmxwJ3BupoBUxDiFzUGCvr1BKyl7rQ=="
       }
     }
   }
