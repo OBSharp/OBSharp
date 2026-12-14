@@ -33,7 +33,7 @@ internal sealed partial class PluginManagerWindow : IDisposable
         _dialog = Track(new QDialog(parent ?? QWidget.Null, QFlags.Zero, ownsHandle: false));
         _dialog.SetModal(false);
         _dialogWidget = Track(_dialog.As<QWidget>());
-        _dialogWidget.SetWindowTitle(Resource.WindowTitle);
+        _dialogWidget.WindowTitle = Resource.WindowTitle;
         _dialogWidget.Resize(560, 420);
 
         // 关闭即销毁：Qt 在对话框关闭时删除它以及全部子控件。

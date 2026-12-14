@@ -196,7 +196,7 @@ internal sealed partial class PluginManagerPanel : IDisposable
         try
         {
             _cards.Clear();
-            _error.SetText(string.Empty);
+            _error.Text = string.Empty;
             _errorWidget.Hide();
 
             var plugins = _manager.Plugins;
@@ -288,7 +288,7 @@ internal sealed partial class PluginManagerPanel : IDisposable
             toggle.SetChecked(isChecked);
 
             using var switchWidget = switchButton.As<QWidget>();
-            switchWidget.SetStyleSheet(SwitchStyleSheet);
+            switchWidget.StyleSheet = SwitchStyleSheet;
 
             int currentLeft = isChecked ? 19 : 3;
             int targetLeft = currentLeft;
@@ -300,7 +300,7 @@ internal sealed partial class PluginManagerPanel : IDisposable
             using var knob = new QFrame(switchWidget, QFlags.Zero, ownsHandle: false);
             using var knobWidget = knob.As<QWidget>();
             knobWidget.SetFixedSize(14, 14);
-            knobWidget.SetStyleSheet(SwitchKnobStyleSheet);
+            knobWidget.StyleSheet = SwitchKnobStyleSheet;
 
             using var switchBox = switchLayout.As<QBoxLayout>();
             switchBox.AddWidget(knobWidget, 0, QFlags.Zero);
@@ -342,7 +342,7 @@ internal sealed partial class PluginManagerPanel : IDisposable
 
     private void ShowError(string message)
     {
-        _error.SetText(message);
+        _error.Text = message;
         _errorWidget.Show();
     }
 
